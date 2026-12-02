@@ -24,7 +24,7 @@ window.SITE_DATA = {
       tag: "Web应用",
       title: "水电费 + 租赁合同 · Web版",
       desc: "水电费 + 租赁合同管理系统两套独立Web版业务系统合并为一个程序、一个入口，两子系统业务互不调用、端口独立、数据库各自独立，属于并列服务。",
-      link: "https://github.com/rjxerp/water-and-lease-web.git"
+      link: "https://github.com/rjxerp/water-and-lease-web/tree/9be8bf237fc2f99b694b33c66e6f91b950906931/web%E7%A8%8B%E5%BA%8F%E5%90%88%E5%B9%B6%E7%89%88"
     },
     {
       tag: "内容创作流水线",
