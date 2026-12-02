@@ -52,8 +52,8 @@ window.SITE_DATA = {
     {
       tag: "桌面应用",
       title: "合同提醒工具",
-      desc: "账单管理系统是一个基于Python开发的桌面应用，用于管理和提醒信用卡、贷款等账单的到期信息。系统从Excel文件读取账单数据，支持多种排序方式，并提供日期计算器、数据导出等实用工具。",
-      link: "https://github.com/rjxerp/zhangdanguanli.git"
+      desc: "专门用于门面租赁合同/租金到期提醒的工具，能够帮助用户及时掌握即将到期的合同和租金信息，避免因遗漏导致的经济损失。",
+      link: "https://github.com/rjxerp/htdqtx.git"
     }
   ]
 };
