@@ -1,29 +1,128 @@
-/* 渲染逻辑：不依赖任何框架 */
+/* ============================================================
+   Ai先知局 · 渲染与交互（不依赖任何框架）
+   说明：
+   - 作品仍由 data.js 驱动，维护方式不变
+   - 用 DOM API + textContent 渲染，避免尖括号文案被当成 HTML 标签吞掉
+   ============================================================ */
 (function () {
-  const data = window.SITE_DATA || { works: [] };
-  const grid = document.getElementById('work-grid');
+  'use strict';
 
+  var data = window.SITE_DATA || { works: [] };
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 小工具：创建元素并安全写入文本 */
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  /* ---------- 1. 渲染作品列表 ---------- */
+  var grid = document.getElementById('work-grid');
   if (grid) {
-    var works = data.works || [];
+    var works = Array.isArray(data.works) ? data.works : [];
+
     if (works.length === 0) {
-      grid.innerHTML = '<p class="empty-tip">暂无作品，请在 assets/js/data.js 的 works 数组中填写。</p>';
+      grid.appendChild(el('p', 'empty-tip', '暂无作品，请在 assets/js/data.js 的 works 数组中填写。'));
     } else {
-      grid.innerHTML = works.map(function (item) {
-        return [
-          '<article class="card">',
-            '<span class="card-tag">' + (item.tag || '项目') + '</span>',
-            '<h3>' + (item.title || '未命名项目') + '</h3>',
-            '<p>' + (item.desc || '') + '</p>',
-            '<a class="card-link" href="' + (item.link || '#') + '">查看详情 →</a>',
-          '</article>'
-        ].join('');
-      }).join('');
+      var frag = document.createDocumentFragment();
+
+      works.forEach(function (item, index) {
+        var card = el('article', 'card reveal');
+        // 交错入场延迟（每行 3 列，取模避免延迟累加过长）
+        card.style.transitionDelay = (index % 3) * 80 + 'ms';
+
+        card.appendChild(el('span', 'card-num', ('0' + (index + 1)).slice(-2)));
+        card.appendChild(el('span', 'card-tag', item.tag || '项目'));
+        card.appendChild(el('h3', '', item.title || '未命名项目'));
+        card.appendChild(el('p', '', item.desc || ''));
+
+        var link = el('a', 'card-link');
+        link.href = item.link || '#';
+        link.appendChild(document.createTextNode('查看详情 '));
+        var arrow = el('span', 'arrow', '→');
+        arrow.setAttribute('aria-hidden', 'true');
+        link.appendChild(arrow);
+        card.appendChild(link);
+
+        frag.appendChild(card);
+      });
+
+      grid.appendChild(frag);
     }
   }
 
-  const year = document.getElementById('year');
-  if (year) year.textContent = new Date().getFullYear();
+  /* ---------- 2. 年份 & 联系邮箱 ---------- */
+  var year = document.getElementById('year');
+  if (year) year.textContent = String(new Date().getFullYear());
 
-  const contact = document.getElementById('contact-link');
+  var contact = document.getElementById('contact-link');
   if (contact && data.contactEmail) contact.href = 'mailto:' + data.contactEmail;
+
+  /* ---------- 3. 滚动入场动画 ---------- */
+  var revealTargets = document.querySelectorAll('.reveal');
+
+  if (reduceMotion || !('IntersectionObserver' in window)) {
+    // 降级：不支持观察器或用户偏好减少动效时，直接显示
+    Array.prototype.forEach.call(revealTargets, function (node) {
+      node.classList.add('is-visible');
+    });
+  } else {
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target); // 只入场一次，避免反复闪烁
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+    Array.prototype.forEach.call(revealTargets, function (node) {
+      observer.observe(node);
+    });
+  }
+
+  /* ---------- 4. 导航高亮 + 顶栏阴影 ---------- */
+  var header = document.querySelector('.site-header');
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav a'));
+  var sections = navLinks.map(function (a) {
+    var href = a.getAttribute('href');
+    return href && href.charAt(0) === '#' ? document.getElementById(href.slice(1)) : null;
+  }).filter(Boolean);
+
+  function onScroll() {
+    var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+
+    if (header) header.classList.toggle('is-scrolled', scrollY > 10);
+
+    if (sections.length === 0) return;
+
+    // 以视口上方 30% 处作为判定线，决定当前高亮区块
+    var marker = scrollY + window.innerHeight * 0.3;
+    var currentId = '';
+    sections.forEach(function (section) {
+      if (section.offsetTop <= marker) currentId = section.id;
+    });
+
+    navLinks.forEach(function (a) {
+      var isActive = a.getAttribute('href') === '#' + currentId;
+      a.classList.toggle('is-active', isActive);
+      if (isActive) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  // requestAnimationFrame 节流，滚动更顺滑
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(function () {
+      onScroll();
+      ticking = false;
+    });
+  }, { passive: true });
+
+  onScroll();
 })();
