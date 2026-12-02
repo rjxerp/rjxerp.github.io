@@ -1,0 +1,59 @@
+/* Ai先知局 · 网站数据
+   维护方式：只改本文件；刷新页面即可看到更新。
+   Publii 维护方式：在 Publii 后台新建文章/页面后重新渲染，输出会覆盖此文件。 */
+window.SITE_DATA = {
+  contactEmail: "lymin_li@qq.com",
+  /* 作品列表：示例已清空，照下面格式自行填写。
+     字段说明：
+       tag   —— 分类标签，如「网站」「小程序」「工具」
+       title —— 作品名称
+       desc  —— 一句话简介
+       link  —— 详情链接；没有就填 "#"
+
+     模板（删掉前面的 // 即可用）：
+     {
+       tag: "网站",
+       title: "作品名称",
+       desc: "一句话介绍这个作品做了什么。",
+       link: "#"
+     }
+  */
+  works: [
+    {
+      tag: "内容创作流水线",
+      title: "虾写 · AI 技能包(SKILL)",
+      desc: "公众号+头条号+小红书平台成稿流水线，从选题、初稿到去 AI 味的渐进式工作流。你只需要告诉它<帮我写一篇关于XX的文章>，它就会自动帮你完成从选题到审核的全部工作，最后给你一篇可以直接发布的好文章。",
+      link: "https://github.com/rjxerp/qi-xia.git"
+    },
+    {
+      tag: "Web应用",
+      title: "水电费 + 租赁合同 · Web版",
+      desc: "水电费 + 租赁合同管理系统两套独立Web版业务系统合并为一个程序、一个入口，两子系统业务互不调用、端口独立、数据库各自独立，属于并列服务。",
+      link: "https://github.com/rjxerp/water-and-lease-web.git"
+    },
+    {
+      tag: "桌面应用",
+      title: "账单管理系统",
+      desc: "账单管理系统是一个基于Python开发的桌面应用，用于管理和提醒信用卡、贷款等账单的到期信息。系统从Excel文件读取账单数据，支持多种排序方式，并提供日期计算器、数据导出等实用工具。",
+      link: "https://github.com/rjxerp/zhangdanguanli.git"
+    },
+    {
+      tag: "桌面应用",
+      title: "文档格式转换工具",
+      desc: "一个功能强大的Windows图形用户界面文档格式转换工具，支持将.doc、.docx、.pdf、Excel和txt格式的文件转换为标准Markdown格式。",
+      link: "https://github.com/rjxerp/files_To_MD.git"
+    },
+    {
+      tag: "桌面应用",
+      title: "水电费抄收管理系统",
+      desc: "随着物业管理行业的快速发展，传统的手工抄表、计费、收费方式已无法满足现代管理需求。人工操作存在效率低下、容易出错、数据统计困难等问题，给物业管理带来了诸多挑战。",
+      link: "https://github.com/rjxerp/sdcbsf.git"
+    },
+    {
+      tag: "桌面应用",
+      title: "合同提醒工具",
+      desc: "账单管理系统是一个基于Python开发的桌面应用，用于管理和提醒信用卡、贷款等账单的到期信息。系统从Excel文件读取账单数据，支持多种排序方式，并提供日期计算器、数据导出等实用工具。",
+      link: "https://github.com/rjxerp/zhangdanguanli.git"
+    }
+  ]
+};

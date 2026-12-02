@@ -1,0 +1,101 @@
+/* Ai先知局 - 简约静态作品站 */
+:root {
+  --ink: #141414;
+  --accent: #d0021b;
+  --paper: #ffffff;
+  --mute: #f6f6f6;
+  --line: #e6e6e6;
+  --text: #2b2b2b;
+  --sub: #6b6b6b;
+  --wrap: 1080px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--paper);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; display: block; }
+.wrap { width: min(var(--wrap), calc(100% - 48px)); margin: 0 auto; }
+
+/* Header */
+.site-header {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.header-inner { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo { width: 40px; height: 40px; object-fit: contain; }
+.brand-name { font-weight: 700; font-size: 1.15rem; letter-spacing: .02em; color: var(--ink); }
+.nav { display: flex; gap: 28px; font-size: .95rem; }
+.nav a { color: var(--sub); transition: color .2s; }
+.nav a:hover { color: var(--accent); }
+
+/* Hero */
+.hero { padding: 96px 0 88px; border-bottom: 1px solid var(--line); }
+.eyebrow { color: var(--accent); font-size: .82rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; margin: 0 0 18px; }
+.hero h1 { font-size: clamp(2.4rem, 6vw, 4.2rem); line-height: 1.12; color: var(--ink); margin: 0 0 24px; letter-spacing: -.02em; }
+.hero-desc { max-width: 620px; color: var(--sub); font-size: 1.05rem; margin: 0 0 36px; }
+.btn {
+  display: inline-block; padding: 12px 26px;
+  background: var(--ink); color: #fff; border: 1px solid var(--ink);
+  font-size: .95rem; transition: background .2s, color .2s;
+}
+.btn:hover { background: var(--accent); border-color: var(--accent); }
+.btn-outline { background: transparent; color: var(--ink); }
+.btn-outline:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* Sections */
+.section { padding: 80px 0; }
+.section-muted { background: var(--mute); }
+.section-head { margin-bottom: 36px; }
+.section-head h2 { font-size: 1.9rem; color: var(--ink); margin: 0 0 8px; }
+.section-head p { color: var(--sub); margin: 0; }
+
+/* Work grid */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+.empty-tip { grid-column: 1 / -1; color: var(--sub); padding: 30px; border: 1px dashed var(--line); }
+.card {
+  display: flex; flex-direction: column; min-height: 210px;
+  padding: 26px; background: var(--paper); border: 1px solid var(--line);
+  transition: border-color .2s, transform .2s;
+}
+.card:hover { border-color: var(--accent); transform: translateY(-3px); }
+.card-tag { font-size: .75rem; color: var(--accent); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.card h3 { color: var(--ink); font-size: 1.25rem; margin: 12px 0 10px; }
+.card p { color: var(--sub); font-size: .95rem; margin: 0 0 20px; flex: 1; }
+.card-link { color: var(--ink); font-size: .9rem; font-weight: 600; border-bottom: 1px solid var(--line); align-self: flex-start; padding-bottom: 2px; }
+.card-link:hover { color: var(--accent); border-color: var(--accent); }
+
+/* About */
+.about-inner { display: grid; grid-template-columns: 1.6fr 1fr; gap: 60px; align-items: center; }
+.about-inner p { color: var(--sub); margin: 0 0 16px; }
+.stats { display: grid; gap: 16px; }
+.stat { border-left: 3px solid var(--accent); padding-left: 18px; }
+.stat strong { display: block; font-size: 2rem; color: var(--ink); line-height: 1.1; }
+.stat span { color: var(--sub); font-size: .88rem; }
+
+/* Contact */
+.contact-inner { text-align: center; }
+.contact-inner h2 { font-size: 2rem; color: var(--ink); margin: 0 0 12px; }
+.contact-inner p { color: var(--sub); margin: 0 0 28px; }
+
+/* Footer */
+.site-footer { border-top: 1px solid var(--line); padding: 24px 0; font-size: .85rem; color: var(--sub); }
+.footer-inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+@media (max-width: 720px) {
+  .wrap { width: calc(100% - 32px); }
+  .nav { gap: 16px; font-size: .88rem; }
+  .hero { padding: 64px 0 56px; }
+  .section { padding: 56px 0; }
+  .about-inner { grid-template-columns: 1fr; gap: 32px; }
+  .header-inner { height: 64px; }
+}
