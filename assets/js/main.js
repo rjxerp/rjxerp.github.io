@@ -60,6 +60,55 @@
   var contact = document.getElementById('contact-link');
   if (contact && data.contactEmail) contact.href = 'mailto:' + data.contactEmail;
 
+  /* ---------- 2b. 发微信：复制微信号 ---------- */
+  var wechatBtn = document.getElementById('wechat-link');
+  var toast = document.getElementById('copy-toast');
+  var toastTimer = null;
+
+  function showToast(msg) {
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add('is-show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('is-show'); }, 2200);
+  }
+
+  // 降级方案：老浏览器用临时 textarea + execCommand 复制
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  if (wechatBtn) {
+    wechatBtn.addEventListener('click', function () {
+      var wechat = wechatBtn.getAttribute('data-wechat') || '';
+      if (!wechat) return;
+
+      function done(ok) {
+        showToast(ok ? ('微信号已复制：' + wechat) : ('微信号：' + wechat));
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(wechat).then(function () {
+          done(true);
+        }, function () {
+          done(legacyCopy(wechat));
+        });
+      } else {
+        done(legacyCopy(wechat));
+      }
+    });
+  }
+
   /* ---------- 3. 滚动入场动画 ---------- */
   var revealTargets = document.querySelectorAll('.reveal');
 
