@@ -259,12 +259,15 @@ img { max-width: 100%; display: block; }
 .card-link {
   display: inline-flex; align-items: center; gap: 6px;
   color: var(--ink); font-size: .9rem; font-weight: 700; align-self: flex-start;
-  padding-bottom: 3px; border-bottom: 1px solid var(--line);
+  /* 扩大触摸热区到约 44px 高，用负 margin 抵消视觉位移，外观不变 */
+  padding: 10px 12px; margin: -10px -12px;
+  border-bottom: 1px solid var(--line);
+  -webkit-tap-highlight-color: rgba(208, 2, 27, .15);
   transition: color .25s var(--ease), border-color .25s var(--ease);
 }
 .card-link .arrow { transition: transform .3s var(--ease); }
 .card-link:hover { color: var(--accent); border-color: var(--accent); }
-.card-link:hover .arrow { transform: translateX(4px); }
+.card-link:hover .arrow { transform: translate(3px, -3px); }
 
 /* ============================================================
    关于
@@ -358,6 +361,14 @@ img { max-width: 100%; display: block; }
 @media (max-width: 380px) {
   .nav { gap: 12px; font-size: .82rem; }
   .card { padding: 24px 20px; }
+}
+
+/* ============================================================
+   触屏设备：hover 在手机上会粘滞，禁用位移避免点击时卡片跳动
+   ============================================================ */
+@media (hover: none) {
+  .card:hover { transform: none; }
+  .btn:hover { transform: none; box-shadow: none; }
 }
 
 /* ============================================================

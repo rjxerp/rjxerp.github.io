@@ -40,10 +40,22 @@
 
         var link = el('a', 'card-link');
         link.href = item.link || '#';
+        var isExternal = link.href !== '#' && /^https?:\/\//i.test(link.href);
+        if (isExternal) {
+          // 新标签打开：即使外链加载慢，当前页面也不会白屏
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.title = '将在新标签打开作品源码';
+          link.setAttribute('aria-label', '查看详情：' + (item.title || '未命名项目') + '（在新标签打开）');
+        }
         link.appendChild(document.createTextNode('查看详情 '));
-        var arrow = el('span', 'arrow', '→');
+        // ↗ 为通用的「新窗口/外链」符号，给用户视觉提示
+        var arrow = el('span', 'arrow', isExternal ? '↗' : '→');
         arrow.setAttribute('aria-hidden', 'true');
         link.appendChild(arrow);
+        link.addEventListener('click', function () {
+          if (isExternal) showToast('已在新标签打开，若加载缓慢请稍候');
+        });
         card.appendChild(link);
 
         frag.appendChild(card);
