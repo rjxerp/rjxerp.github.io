@@ -18,6 +18,14 @@
     return node;
   }
 
+  /* 封面母题：Web→M1，内容/流水线→M3，其余→M2 */
+  function motifOf(tag) {
+    var t = String(tag || '');
+    if (/web|网站|网页|小程序/i.test(t)) return 'm1';
+    if (/流水线|内容|创作|技能|ai/i.test(t)) return 'm3';
+    return 'm2';
+  }
+
   /* ---------- 1. 渲染作品列表 ---------- */
   var grid = document.getElementById('work-grid');
   if (grid) {
@@ -33,10 +41,29 @@
         // 交错入场延迟（每行 3 列，取模避免延迟累加过长）
         card.style.transitionDelay = (index % 3) * 80 + 'ms';
 
-        card.appendChild(el('span', 'card-num', ('0' + (index + 1)).slice(-2)));
-        card.appendChild(el('span', 'card-tag', item.tag || '项目'));
-        card.appendChild(el('h3', '', item.title || '未命名项目'));
-        card.appendChild(el('p', '', item.desc || ''));
+        var tag = item.tag || '项目';
+
+        /* 封面：程序化为默认；有 item.cover 时用真实截图覆盖 */
+        var cover = el('div', 'card-cover card-cover--' + motifOf(tag));
+        cover.appendChild(el('span', 'cover-num', ('0' + (index + 1)).slice(-2)));
+        if (item.cover) {
+          // 有真实截图：保留 img 的 alt 供读屏，不做 aria-hidden
+          var img = el('img', 'cover-img');
+          img.src = item.cover;
+          img.alt = item.coverAlt || ((item.title || '作品') + ' 界面截图');
+          img.loading = 'lazy';
+          cover.appendChild(img);
+        } else {
+          // 纯装饰图形：不进辅助技术与 Tab 顺序
+          cover.setAttribute('aria-hidden', 'true');
+          cover.appendChild(el('span', 'cover-art'));
+        }
+        card.appendChild(cover);
+
+        var body = el('div', 'card-body');
+        body.appendChild(el('span', 'card-tag', tag));
+        body.appendChild(el('h3', '', item.title || '未命名项目'));
+        body.appendChild(el('p', '', item.desc || ''));
 
         var link = el('a', 'card-link');
         link.href = item.link || '#';
@@ -56,8 +83,9 @@
         link.addEventListener('click', function () {
           if (isExternal) showToast('已在新标签打开，若加载缓慢请稍候');
         });
-        card.appendChild(link);
+        body.appendChild(link);
 
+        card.appendChild(body);
         frag.appendChild(card);
       });
 
