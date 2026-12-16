@@ -34,7 +34,13 @@ window.SITE_DATA = {
       cover: "assets/covers/water-lease.png",
       covers: [
         { src: "assets/covers/water-lease.png", alt: "水电费与租赁合同管理系统主界面" },
-        "assets/covers/water-lease1.png"
+        "assets/covers/sdf-web1.png",
+        "assets/covers/sdf-web2.png",
+        "assets/covers/sdf-web3.png",
+        "assets/covers/sdf-web4.png",
+        "assets/covers/sdf-web7.png",
+        "assets/covers/sf-web.png",
+        "assets/covers/sf-web6.png"
       ],
       coverAlt: "水电费与租赁合同管理系统主界面"
     },
@@ -58,7 +64,11 @@ window.SITE_DATA = {
       link: "https://github.com/rjxerp/zhangdanguanli.git",
       cover: "assets/covers/bill-manager.png",
       covers: [
-        { src: "assets/covers/bill-manager.png", alt: "账单管理系统信用卡台账界面" }
+        { src: "assets/covers/bill-manager.png", alt: "账单管理系统信用卡台账界面" },
+        "assets/covers/ZDTX-1.png",
+        "assets/covers/ZDTX-2.png",
+        "assets/covers/ZDTX-3.png",
+        "assets/covers/ZDTX-4.png"
       ],
       coverAlt: "账单管理系统信用卡台账界面"
     },
@@ -82,7 +92,14 @@ window.SITE_DATA = {
       link: "https://github.com/rjxerp/sdcbsf.git",
       cover: "assets/covers/meter-reading.png",
       covers: [
-        { src: "assets/covers/meter-reading.png", alt: "水电费抄收管理系统抄表录入界面" }
+        { src: "assets/covers/meter-reading.png", alt: "水电费抄收管理系统抄表录入界面" },
+        "assets/covers/sdf-web.png",
+        "assets/covers/sf-web.png",
+        "assets/covers/sf-web1.png",
+        "assets/covers/sf-web2.png",
+        "assets/covers/sf-web3.png",
+        "assets/covers/sf-web6.png",
+        "assets/covers/sdf-web5.png"
       ],
       coverAlt: "水电费抄收管理系统抄表录入界面"
     },
