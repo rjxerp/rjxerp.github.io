@@ -472,6 +472,16 @@ main > section.section { counter-increment: sec; }
   background: var(--surface); padding: 4px 6px; border: 1px solid var(--border);
   pointer-events: none;
 }
+/* 多图角标：右下角显示总张数 */
+.cover-count {
+  position: absolute; right: var(--sp-1); bottom: var(--sp-1); z-index: 2;
+  min-width: 22px; height: 22px; padding: 0 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  color: var(--accent); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 2px; line-height: 1;
+  pointer-events: none;
+}
 
 /* 程序化封面（零图片、断网可用）：浅色窗框母题 */
 .cover-art {
@@ -668,6 +678,8 @@ main > section.section { counter-increment: sec; }
   margin: 0; display: flex; flex-direction: column; align-items: center;
   gap: var(--sp-2); max-width: 100%; max-height: 100%;
 }
+/* 图片舞台：定位上下文，左右切换按钮浮在两侧 */
+.lightbox-stage { position: relative; display: flex; align-items: center; justify-content: center; }
 .lightbox-figure img {
   max-width: min(1080px, 92vw);
   max-height: 74vh;
@@ -678,6 +690,39 @@ main > section.section { counter-increment: sec; }
   box-shadow: 0 24px 64px rgba(0, 0, 0, .55);
 }
 .lightbox-figure img.is-error { display: none; }
+/* 左右切换按钮 */
+.lightbox-nav {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0;
+  font-size: 26px; line-height: 1;
+  color: var(--on-ink); background: rgba(20, 20, 20, .55);
+  border: 1px solid rgba(250, 248, 244, .30); border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.lightbox-nav:hover { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
+.lightbox-prev { left: var(--sp-2); }
+.lightbox-next { right: var(--sp-2); }
+/* 缩略图条 */
+.lightbox-thumbs {
+  display: flex; align-items: center; gap: var(--sp-1);
+  max-width: min(1080px, 92vw); overflow-x: auto; padding: 2px;
+}
+.lightbox-thumb {
+  flex: 0 0 auto; width: 72px; height: 44px; padding: 0;
+  background: transparent; border: 1px solid rgba(250, 248, 244, .26);
+  border-radius: 2px; overflow: hidden; cursor: pointer;
+  transition: border-color var(--dur) var(--ease), opacity var(--dur) var(--ease);
+  opacity: .62;
+}
+.lightbox-thumb:hover { opacity: 1; border-color: rgba(250, 248, 244, .55); }
+.lightbox-thumb.is-current { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(200, 50, 42, .35); }
+.lightbox-thumb-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lightbox-count {
+  margin: 0; font-family: var(--font-mono); font-size: var(--fs-xs);
+  color: rgba(250, 248, 244, .62); letter-spacing: .1em;
+}
 .lightbox-figure figcaption {
   font-family: var(--font-mono); font-size: var(--fs-sm);
   color: rgba(250, 248, 244, .78); letter-spacing: .04em; text-align: center;
@@ -769,8 +814,12 @@ html.is-locked, body.is-locked { overflow: hidden; }
   .work-search input { padding-right: var(--sp-5); }
   /* 预览层：移动端留更多边距给关闭按钮 */
   .lightbox { padding: var(--sp-2); }
-  .lightbox-figure img { max-height: 68vh; }
+  .lightbox-figure img { max-height: 62vh; }
   .lightbox-close { top: var(--sp-2); right: var(--sp-2); width: 44px; height: 44px; font-size: 24px; }
+  .lightbox-nav { width: 36px; height: 36px; font-size: 20px; }
+  .lightbox-prev { left: var(--sp-1); }
+  .lightbox-next { right: var(--sp-1); }
+  .lightbox-thumb { width: 56px; height: 34px; }
 }
 
 @media (max-width: 380px) {
