@@ -1,17 +1,24 @@
 /* Ai先知局 · 网站数据
-   维护方式：只改本文件；刷新页面即可看到更新。
-   Publii 维护方式：在 Publii 后台新建文章/页面后重新渲染，输出会覆盖此文件。 */
+   维护方式：
+   - 最快：直接改本文件，刷新页面即可看到更新
+   - 推荐：打开 tools/works-admin.html（本地作品管理器）可视化编辑并导出本文件
+   - Publii 维护方式：在 Publii 后台新建文章/页面后重新渲染，输出会覆盖本文件。 */
 window.SITE_DATA = {
   contactEmail: "lymin_li@qq.com",
-  /* 作品列表：示例已清空，照下面格式自行填写。
+  /* 作品列表
      字段说明：
        tag   —— 分类标签，如「网站」「小程序」「工具」
        title —— 作品名称
        desc  —— 一句话简介
        link  —— 详情链接；没有就填 "#"
-       cover —— 可选：本地封面图路径，如 "assets/covers/xxx.png"（800×450 PNG，≤100KB）；
+       cover —— 可选：主封面图路径，如 "assets/covers/xxx.png"（16:9 PNG，≤300KB）；
                 不填则自动用程序化封面（按 tag 生成浏览器窗/应用窗/流程链）
+       covers—— 可选：多张封面路径数组，第一张是主封面（最多 8 张）；卡片右下角会显示
+                总张数，双击封面可逐张切换查看。也支持带说明的对象写法：
+                { src: "assets/covers/x.png", alt: "图片说明" }
        coverAlt —— 可选：封面图替代文字，如 "作品名称 界面截图"；不填用 title + " 界面截图"
+
+     兼容说明：旧数据只写 cover 单张也能正常显示；写 covers 数组时优先用 covers。
 
      模板（删掉前面的 // 即可用）：
      {
@@ -20,6 +27,10 @@ window.SITE_DATA = {
        desc: "一句话介绍这个作品做了什么。",
        link: "#",
        cover: "assets/covers/xxx.png",  // 可选，不用就删掉本行
+       covers: [                        // 可选，多张封面
+         "assets/covers/xxx.png",
+         "assets/covers/yyy.png"
+       ],
        coverAlt: "作品名称 界面截图"      // 可选，不用就删掉本行
      }
   */

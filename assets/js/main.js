@@ -27,6 +27,38 @@
   }
 
   /* ============================================================
+     封面多图解析（向后兼容旧的单张 cover）
+     优先读 covers 数组；没有则回退到单张 cover。
+     兼容三种写法：
+       covers: ["a.png", "b.png"]            —— 纯路径数组
+       covers: [{src:"a.png", alt:"…"}]       —— 带说明的对象数组
+       cover: "a.png"                        —— 旧版单张
+     ============================================================ */
+  function coversOf(item) {
+    var out = [];
+    if (item && Array.isArray(item.covers)) {
+      item.covers.forEach(function (c) {
+        if (typeof c === 'string' && c) {
+          out.push({ src: c, alt: '' });
+        } else if (c && typeof c === 'object' && c.src) {
+          out.push({ src: c.src, alt: c.alt || '' });
+        }
+      });
+    }
+    if (!out.length && item && item.cover) out.push({ src: item.cover, alt: '' });
+    return out;
+  }
+
+  /* 封面 alt 文本：优先用每张自带的说明，其次 coverAlt，最后按标题+序号推导 */
+  function coverAltOf(item, index, total) {
+    var list = coversOf(item);
+    var own = list[index] && list[index].alt;
+    if (own) return own;
+    var base = (item && item.coverAlt) || ((item && item.title ? item.title : '作品') + ' 界面截图');
+    return total > 1 ? base + '（' + (index + 1) + '/' + total + '）' : base;
+  }
+
+  /* ============================================================
      0. 封面放大预览层（lightbox）
      — 桌面端双击封面打开，触屏单击打开（双击手势会与系统缩放冲突）
      — 键盘：Tab 到封面 → Enter / 空格 打开
@@ -37,24 +69,83 @@
   var lbCap = document.getElementById('lightbox-caption');
   var lbErr = document.getElementById('lightbox-error');
   var lbClose = document.getElementById('lightbox-close');
+  var lbPrev = document.getElementById('lightbox-prev');
+  var lbNext = document.getElementById('lightbox-next');
+  var lbThumbs = document.getElementById('lightbox-thumbs');
+  var lbCount = document.getElementById('lightbox-count');
   var lbTrigger = null;
   var lbScrollY = 0;
   var lbOpenedAt = 0;
+  var lbList = [];        /* 当前作品的封面列表 [{src, alt}] */
+  var lbIndex = 0;
+  var lbCaption = '';
   /* 桌面端（有精确指针）走双击，触屏走单击 */
   var hasFinePointer = !window.matchMedia || window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  function openLightbox(src, alt, caption, trigger) {
+  /* 渲染当前这一张：更新图片、说明、计数、缩略图高亮、左右按钮显隐 */
+  function renderLb() {
+    if (!lbImg) return;
+    var cur = lbList[lbIndex];
+    if (!cur) return;
+
+    lbImg.classList.remove('is-error');
+    lbImg.alt = cur.alt || '';
+    lbImg.src = cur.src;
+    if (lbErr) lbErr.hidden = true;
+    if (lbCap) lbCap.textContent = lbCaption;
+    if (lbCount) lbCount.textContent = (lbIndex + 1) + ' / ' + lbList.length;
+
+    var multi = lbList.length > 1;
+    if (lbPrev) lbPrev.hidden = !multi;
+    if (lbNext) lbNext.hidden = !multi;
+    if (lbThumbs) {
+      lbThumbs.hidden = !multi;
+      var items = lbThumbs.children;
+      for (var i = 0; i < items.length; i++) {
+        items[i].setAttribute('aria-selected', i === lbIndex ? 'true' : 'false');
+        items[i].classList.toggle('is-current', i === lbIndex);
+      }
+    }
+  }
+
+  function gotoLb(step) {
+    if (!lbList.length) return;
+    lbIndex = (lbIndex + step + lbList.length) % lbList.length;
+    renderLb();
+  }
+
+  function openLightbox(list, caption, trigger) {
     if (!lightbox || !lbImg) return;
     lbTrigger = trigger || null;
     lbScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
     lbOpenedAt = Date.now();
+    lbCaption = caption || '';
+    lbList = Array.isArray(list) ? list : [];
+    lbIndex = 0;
 
-    lbImg.classList.remove('is-error');
-    lbImg.alt = alt || '';
-    lbImg.src = src;
-    if (lbErr) lbErr.hidden = true;
-    if (lbCap) lbCap.textContent = caption || '';
+    /* 缩略图条只建一次，之后仅切换高亮 */
+    if (lbThumbs) {
+      lbThumbs.textContent = '';
+      lbList.forEach(function (it, i) {
+        var b = el('button', 'lightbox-thumb');
+        b.type = 'button';
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', 'false');
+        b.title = it.alt || ('第 ' + (i + 1) + ' 张');
+        var t = el('img', 'lightbox-thumb-img');
+        t.src = it.src;
+        t.alt = '';
+        t.loading = 'lazy';
+        b.appendChild(t);
+        b.addEventListener('click', function () {
+          lbIndex = i;
+          renderLb();
+        });
+        lbThumbs.appendChild(b);
+      });
+    }
 
+    renderLb();
     lightbox.hidden = false;
     document.documentElement.classList.add('is-locked');
     document.body.classList.add('is-locked');
@@ -67,6 +158,8 @@
     document.documentElement.classList.remove('is-locked');
     document.body.classList.remove('is-locked');
     lbImg.src = '';
+    lbList = [];
+    if (lbThumbs) lbThumbs.textContent = '';
     /* 锁定滚动会重置位置，这里还原到打开前的位置 */
     if (lbScrollY) {
       try { window.scrollTo({ top: lbScrollY, left: 0, behavior: 'instant' }); }
@@ -78,6 +171,8 @@
 
   if (lightbox) {
     if (lbClose) lbClose.addEventListener('click', closeLightbox);
+    if (lbPrev) lbPrev.addEventListener('click', function () { gotoLb(-1); });
+    if (lbNext) lbNext.addEventListener('click', function () { gotoLb(1); });
     /* 点击遮罩关闭：点在图片/说明文字上不关闭；
        刚打开的 300ms 内忽略，避免双击/双触的第二次点击把窗口秒关 */
     lightbox.addEventListener('click', function (e) {
@@ -86,9 +181,16 @@
       closeLightbox();
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !lightbox.hidden) {
+      if (lightbox.hidden) return;
+      if (e.key === 'Escape') {
         e.preventDefault();
         closeLightbox();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        gotoLb(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        gotoLb(1);
       }
     });
     if (lbImg) {
@@ -102,17 +204,36 @@
         if (lbErr) lbErr.hidden = false;
       });
     }
+    /* 触屏左右滑动切换图片 */
+    var touchX = 0;
+    var touchY = 0;
+    lightbox.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) return;
+      touchX = e.touches[0].clientX;
+      touchY = e.touches[0].clientY;
+    }, { passive: true });
+    lightbox.addEventListener('touchend', function (e) {
+      if (lbList.length < 2 || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - touchX;
+      var dy = e.changedTouches[0].clientY - touchY;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) gotoLb(dx < 0 ? 1 : -1);
+    }, { passive: true });
   }
 
   /* 打开某个作品的封面；无封面 / 封面已损坏时给出明确提示 */
   function previewCover(cover, item) {
+    var list = coversOf(item);
     var img = cover.querySelector('img.cover-img');
-    if (!img) {
-      showToast(item.cover ? '封面加载失败，暂时无法预览' : '该作品暂无封面图');
+    if (!img || !list.length) {
+      showToast(item && item.cover ? '封面加载失败，暂时无法预览' : '该作品暂无封面图');
       return;
     }
+    /* 补全每张图的 alt 文本 */
+    list = list.map(function (c, i) {
+      return { src: c.src, alt: coverAltOf(item, i, list.length) };
+    });
     var caption = (item.title || '未命名项目') + (item.tag ? ' · ' + item.tag : '');
-    openLightbox(img.src, img.alt, caption, cover);
+    openLightbox(list, caption, cover);
   }
 
   /* ---------- 1. 渲染作品列表 ---------- */
@@ -132,14 +253,15 @@
 
         var tag = item.tag || '项目';
 
-        /* 封面：程序化为默认；有 item.cover 时用真实截图覆盖 */
+        /* 封面：多图取第一张作主封面；没有则回退程序化母题 */
+        var coverList = coversOf(item);
         var cover = el('div', 'card-cover card-cover--' + motifOf(tag));
         cover.appendChild(el('span', 'cover-num', ('0' + (index + 1)).slice(-2)));
-        if (item.cover) {
+        if (coverList.length) {
           // 有真实截图：保留 img 的 alt 供读屏，不做 aria-hidden
           var img = el('img', 'cover-img');
-          img.src = item.cover;
-          img.alt = item.coverAlt || ((item.title || '作品') + ' 界面截图');
+          img.src = coverList[0].src;
+          img.alt = coverAltOf(item, 0, coverList.length);
           img.loading = 'lazy';
 
           /* 封面加载失败：撤掉破图、换成占位文案，同时取消可预览状态 */
@@ -153,11 +275,17 @@
           });
           cover.appendChild(img);
 
+          /* 多图角标：右下角提示共几张 */
+          if (coverList.length > 1) {
+            cover.appendChild(el('span', 'cover-count', String(coverList.length)));
+          }
+
           /* 可预览：键盘可达 + 桌面双击 / 触屏单击 */
           cover.setAttribute('role', 'button');
           cover.setAttribute('tabindex', '0');
-          cover.setAttribute('aria-label', '放大预览：' + (item.title || '作品') + ' 封面');
-          cover.title = '双击放大预览';
+          cover.setAttribute('aria-label', '放大预览：' + (item.title || '作品') + ' 封面' +
+            (coverList.length > 1 ? '（共 ' + coverList.length + ' 张）' : ''));
+          cover.title = coverList.length > 1 ? '双击放大预览（可左右切换）' : '双击放大预览';
           cover.addEventListener('dblclick', function (e) {
             e.preventDefault();
             previewCover(cover, item);
