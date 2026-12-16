@@ -77,7 +77,7 @@ window.SITE_DATA = {
       tag: "桌面应用",
       title: "文件浏览器",
       desc: "文件浏览器是一款面向 Windows 桌面的本地文件管理工具，使用 Python 3 与 Tkinter 编写，全部操作集中在一个主窗口内。它以一棵可展开、可折叠的树列出目录内容，每个文件夹显示递归总大小，每个文件显示自身大小，用户在同一界面完成浏览、检索以及对文件的实际操作，不必在多个窗口之间来回切换。",
-      link: "https://github.com/rjxerp/htdqtx.git",
+      link: "https://github.com/rjxerp/wenjian-liulanqi.git",
       cover: "assets/covers/wjllq.png",
       coverAlt: "文件浏览器主界面"
     }
