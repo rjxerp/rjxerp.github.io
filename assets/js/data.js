@@ -1,6 +1,6 @@
 /* Ai先知局 · 网站数据
    维护方式：只改本文件；刷新页面即可看到更新。
-   Publii 维护方式：在 Publii 后台新建文章/页面后重新渲染，输出会覆盖本文件。 */
+ */
 window.SITE_DATA = {
   contactEmail: "lymin_li@qq.com",
   /* 作品列表

@@ -99,20 +99,17 @@ rjxerp.github.io-main-20261216/
 | 配色与网格 | `assets/css/style.css` → `:root` | 纸白 `#FBFAF8` / 墨黑 `#141414` / 朱砂红 `#C8322A` / 靛青 `#2F4A6E`；12 栏，版心 1128px，断点 600/900/1200/1600，8pt 间距 |
 | 资源版本号 | `index.html` → CSS/JS 引用后的 `?v=` | 更新静态文件后若无变化，改版本号强制刷新缓存 |
 
-## 两套文件
+## 站点目录
 
-| 用途 | 路径 | 说明 |
-|---|---|---|
-| 静态站点（当前目录，可直接部署） | `F:\AiXianZhiJu-Web\rjxerp.github.io-main-20261216` | `index.html` + `assets/` + `tools/`，纯 HTML/CSS/JS，无依赖 |
-| Publii 后台源站 | `C:\Users\Administrator\Documents\Publii\sites\aixianzhiju` | 已建站点，含 6 篇作品、Logo、Simple 主题 |
-
-> 注意：Publii 源站的作品数（6）与当前静态站点（7）不一致；Publii 后台渲染输出会覆盖 `data.js`，如需用 Publii 维护，请先同步作品数据，避免回退。
+| 用途               | 路径                                                          | 说明                                                    |
+| ---------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
+| 静态站点（当前目录，可直接部署） | `F:\AiXianZhiJu-Web\rjxerp.github.io-main-20261216`         | `index.html` + `assets/` + `tools/`，纯 HTML/CSS/JS，无依赖 |
 
 ## Logo
 
 - 源文件：`F:\My-Web\民哥进化社\assets\logo.png`（1024×1024 PNG）
-- 副本：`assets/logo.png`（当前目录）、Publii 站点 `input\media\website\logo.png`
-- 更换 Logo 时替换这两处副本即可。
+- 当前使用：`assets/logo.png`（当前目录，用作页面品牌图与浏览器图标）
+- 更换 Logo 时替换当前目录副本即可；页面引用位于 `index.html` 的 `<link rel="icon">` 与 `<img class="brand-logo">`。
 
 ## 技术说明
 
