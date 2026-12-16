@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>作品管理器 · Ai先知局</title>
+<style>
+/* ============================================================
+   Ai先知局 · 本地作品管理器
+   与主站同一套设计语言：纸白 / 墨黑 / 朱砂红 / 细线 / 等宽标签
+   本工具只读写本地 data.js，不连接任何服务器
+   ============================================================ */
+:root {
+  --bg: #FBFAF8; --bg-2: #F3F0E9; --surface: #FFFFFF; --surface-2: #F7F5F0;
+  --ink: #141414; --text: #33302C; --sub: #756F64; --faint: #A8A196;
+  --accent: #C8322A; --accent-strong: #9E241E; --accent-soft: #F5E7E3;
+  --border: #E5E1D8; --border-strong: #D8D2C6;
+  --font-serif: Georgia, "Songti SC", "STSong", SimSun, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace;
+  --sp-1: 8px; --sp-2: 16px; --sp-3: 24px; --sp-4: 32px;
+  --radius: 2px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: var(--font-sans); font-size: 15px; line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap;
+  padding: var(--sp-2) var(--sp-3);
+  background: rgba(251, 250, 248, .94);
+  border-bottom: 1px solid var(--border);
+}
+.topbar h1 { font-size: 18px; margin: 0; letter-spacing: .01em; }
+.topbar .tagline {
+  font-family: var(--font-mono); font-size: 12px; color: var(--sub);
+  letter-spacing: .12em; margin: 0;
+}
+.topbar .spacer { flex: 1; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 38px; padding: 0 var(--sp-2);
+  font-family: inherit; font-size: 14px; font-weight: 700;
+  color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: var(--radius);
+  cursor: pointer; transition: all .18s cubic-bezier(.22,1,.36,1);
+}
+.btn:hover { border-color: var(--sub); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+.btn-danger { color: var(--accent); border-color: var(--accent); background: transparent; }
+.btn-danger:hover { background: var(--accent); color: #fff; }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--sub); }
+.btn-ghost:hover { border-color: var(--border); color: var(--ink); }
+.btn-sm { min-height: 30px; padding: 0 10px; font-size: 12px; }
+
+.layout {
+  display: grid; grid-template-columns: 320px minmax(0, 1fr);
+  gap: var(--sp-3); padding: var(--sp-3); align-items: start;
+}
+.panel {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: var(--sp-3);
+}
+.panel h2 {
+  font-size: 15px; margin: 0 0 var(--sp-2);
+  display: flex; align-items: baseline; gap: var(--sp-1);
+}
+.panel h2 .count { font-family: var(--font-mono); font-size: 12px; color: var(--faint); }
+.panel h2 .btn { margin-left: auto; }
+
+/* ---------- 作品列表 ---------- */
+.work-list { display: flex; flex-direction: column; gap: var(--sp-1); }
+.work-item {
+  display: grid; grid-template-columns: 72px minmax(0,1fr); gap: var(--sp-1);
+  align-items: center; padding: var(--sp-1);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  cursor: pointer; background: var(--surface);
+  transition: border-color .18s, background .18s;
+}
+.work-item:hover { border-color: var(--border-strong); }
+.work-item.is-active { border-color: var(--accent); background: var(--accent-soft); }
+.work-thumb {
+  width: 72px; height: 42px; object-fit: cover; display: block;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.work-item-meta { min-width: 0; }
+.work-item-title {
+  font-size: 14px; font-weight: 700; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.work-item-sub {
+  font-family: var(--font-mono); font-size: 11px; color: var(--sub);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ---------- 表单 ---------- */
+.field { margin-bottom: var(--sp-2); }
+.field label {
+  display: block; font-family: var(--font-mono); font-size: 12px;
+  color: var(--sub); letter-spacing: .08em; margin-bottom: 6px;
+}
+.field input[type="text"], .field textarea, .field select {
+  width: 100%; min-height: 40px; padding: 8px 12px;
+  font-family: inherit; font-size: 15px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: var(--radius); appearance: none;
+}
+.field textarea { min-height: 84px; resize: vertical; line-height: 1.7; }
+.field input:focus, .field textarea:focus {
+  outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.field .hint { font-size: 12px; color: var(--faint); margin: 6px 0 0; }
+.field .err { font-size: 12px; color: var(--accent); margin: 6px 0 0; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+
+/* ---------- 封面管理 ---------- */
+.cover-zone {
+  border: 1px dashed var(--border-strong); border-radius: var(--radius);
+  padding: var(--sp-2); background: var(--surface-2);
+}
+.cover-zone.is-over { border-color: var(--accent); background: var(--accent-soft); }
+.cover-list { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-bottom: var(--sp-2); }
+.cover-card {
+  width: 132px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); overflow: hidden;
+}
+.cover-card.is-main { border-color: var(--accent); }
+.cover-card-img {
+  width: 100%; height: 76px; object-fit: cover; display: block;
+  background: var(--surface-2); cursor: zoom-in;
+}
+.cover-card-meta { padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.cover-card-name {
+  font-family: var(--font-mono); font-size: 10px; color: var(--sub);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cover-card input {
+  width: 100%; font-family: inherit; font-size: 12px; padding: 4px 6px;
+  border: 1px solid var(--border); border-radius: 2px; background: var(--surface);
+}
+.cover-card-acts { display: flex; gap: 4px; flex-wrap: wrap; }
+.cover-card-acts .btn { flex: 1 1 auto; }
+.cover-badge {
+  display: inline-block; font-family: var(--font-mono); font-size: 10px;
+  color: #fff; background: var(--accent); padding: 1px 5px; border-radius: 2px;
+}
+.cover-add {
+  width: 132px; height: 76px; border: 1px dashed var(--border-strong);
+  border-radius: var(--radius); background: var(--surface);
+  color: var(--sub); font-size: 12px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.cover-add:hover { border-color: var(--accent); color: var(--accent); }
+.cover-add .plus { font-size: 20px; line-height: 1; }
+
+/* ---------- 提示 ---------- */
+.notice {
+  border-left: 2px solid var(--accent); background: var(--accent-soft);
+  padding: 10px 14px; font-size: 13px; color: var(--text); margin-bottom: var(--sp-2);
+}
+.notice code {
+  font-family: var(--font-mono); font-size: 12px;
+  background: rgba(255,255,255,.7); padding: 1px 5px; border-radius: 2px;
+}
+.notice.is-ok { border-color: #2E6B4F; background: #EAF2EE; }
+.err-list { margin: 0 0 var(--sp-2); padding: 0; list-style: none; }
+.err-list li {
+  font-size: 13px; color: var(--accent); padding: 2px 0 2px 16px; position: relative;
+}
+.err-list li::before { content: "!"; position: absolute; left: 0; font-weight: 700; }
+.output {
+  width: 100%; min-height: 220px; font-family: var(--font-mono); font-size: 12px;
+  line-height: 1.6; padding: 12px; white-space: pre; overflow: auto;
+  background: #141414; color: #EDE9E2; border-radius: var(--radius);
+}
+.toast {
+  position: fixed; left: 50%; bottom: 32px; transform: translate(-50%, 16px);
+  background: var(--ink); color: #FAF8F4; padding: 10px 20px;
+  border: 1px solid var(--accent); border-radius: var(--radius);
+  font-family: var(--font-mono); font-size: 13px; opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .2s; z-index: 50;
+}
+.toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0,1fr); }
+  .grid-2 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>作品管理器</h1>
+  <p class="tagline">Ai先知局 · LOCAL ADMIN</p>
+  <span class="spacer"></span>
+  <button class="btn" id="btn-reset" type="button">撤销全部修改</button>
+  <button class="btn" id="btn-copy" type="button">复制 data.js</button>
+  <button class="btn btn-primary" id="btn-export" type="button">导出 data.js</button>
+</div>
+
+<div class="layout">
+  <!-- 左：作品列表 -->
+  <section class="panel">
+    <h2>作品 <span class="count" id="list-count"></span>
+      <button class="btn btn-sm" id="btn-new" type="button">＋ 新增</button>
+    </h2>
+    <div class="work-list" id="work-list"></div>
+  </section>
+
+  <!-- 右：编辑表单 -->
+  <section class="panel">
+    <h2 id="form-title">编辑作品</h2>
+
+    <div class="notice" id="notice">
+      本工具<strong>不连接服务器</strong>：改动保存在内存里，点右上角
+      <strong>导出 data.js</strong> 下载新文件，再覆盖
+      <code>assets/js/data.js</code> 即可生效。图片文件请放进
+      <code>assets/covers/</code> 目录。
+    </div>
+
+    <ul class="err-list" id="err-list" hidden></ul>
+
+    <div class="field">
+      <label for="f-tag">分类标签</label>
+      <input type="text" id="f-tag" maxlength="12" placeholder="如：Web应用 / 桌面应用 / 内容创作流水线">
+      <p class="hint">用于作品卡片的靛青标签，同时决定程序化封面的母题样式。</p>
+    </div>
+
+    <div class="field">
+      <label for="f-title">作品名称</label>
+      <input type="text" id="f-title" maxlength="40" placeholder="如：水电费 + 租赁合同 · Web版">
+    </div>
+
+    <div class="field">
+      <label for="f-desc">一句话简介</label>
+      <textarea id="f-desc" maxlength="120" placeholder="这个作品做了什么、解决什么问题"></textarea>
+      <p class="hint"><span id="desc-len">0</span> / 120 字（卡片显示 3 行，超出省略）</p>
+    </div>
+
+    <div class="field">
+      <label for="f-link">源码 / 详情链接</label>
+      <input type="text" id="f-link" placeholder="https://github.com/… 或留空">
+      <p class="hint">留空则卡片显示为「查看详情 →」但不跳转。</p>
+    </div>
+
+    <div class="field">
+      <label>封面图片（可多张，最多 8 张）</label>
+      <div class="cover-zone" id="cover-zone">
+        <div class="cover-list" id="cover-list"></div>
+        <button class="cover-add" id="btn-add-cover" type="button">
+          <span class="plus">＋</span><span>添加图片</span>
+        </button>
+        <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+        <p class="hint" style="margin-top:12px;">
+          支持拖拽图片到本区域；也可直接填写已放好的图片路径，如
+          <code style="font-family:var(--font-mono)">assets/covers/xxx.png</code>。
+        </p>
+      </div>
+      <p class="hint">第一张为主封面；卡片右下角会显示总张数，双击封面可逐张查看。</p>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+      <button class="btn btn-primary" id="btn-save" type="button">保存修改</button>
+      <button class="btn" id="btn-delete" type="button">删除此作品</button>
+      <span class="spacer" style="flex:1"></span>
+      <button class="btn btn-ghost" id="btn-download-images" type="button">下载新增的图片文件</button>
+    </div>
+
+    <details style="margin-top:24px;">
+      <summary style="cursor:pointer;font-family:var(--font-mono);font-size:12px;color:var(--sub);letter-spacing:.08em;">
+        预览导出的 data.js
+      </summary>
+      <pre class="output" id="output" style="margin-top:12px;"></pre>
+    </details>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../assets/js/data.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------- 常量与校验规则 ---------------- */
+  var MAX_COVERS = 8;
+  var MAX_FILE_BYTES = 300 * 1024;      /* 单张图片上限 300KB */
+  var ALLOWED_EXT = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+  var COVER_DIR = 'assets/covers/';
+
+  var LABEL_MAX = 12, TITLE_MAX = 40, DESC_MAX = 120, ALT_MAX = 40;
+
+  /* ---------------- 状态 ---------------- */
+  var works = [];          /* 当前编辑中的作品列表（深拷贝自 data.js） */
+  var currentId = null;    /* 当前编辑的作品 id */
+  var nextId = 1;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  };
+
+  /* ---------------- 工具 ---------------- */
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('is-show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.classList.remove('is-show'); }, 2400);
+  }
+
+  /* 读取 data.js 的作品（兼容旧单张 cover 与新 covers 数组） */
+  function coversOf(item) {
+    var out = [];
+    if (item && Array.isArray(item.covers)) {
+      item.covers.forEach(function (c) {
+        if (typeof c === 'string' && c) out.push({ src: c, alt: '' });
+        else if (c && typeof c === 'object' && c.src) out.push({ src: c.src, alt: c.alt || '' });
+      });
+    }
+    if (!out.length && item && item.cover) out.push({ src: item.cover, alt: item.coverAlt || '' });
+    return out;
+  }
+
+  function extOf(name) {
+    var m = /\.([a-z0-9]+)$/i.exec(name || '');
+    return m ? m[1].toLowerCase() : '';
+  }
+
+  /* 管理页位于 tools/ 下，data.js 里的路径是相对站点根的；
+     预览时补一级 "../"，导出时仍写原路径 */
+  function previewSrc(src) {
+    if (!src) return '';
+    if (/^(https?:)?\/\//i.test(src) || src.charAt(0) === '/') return src;
+    return '../' + String(src).replace(/^\.\//, '');
+  }
+
+  /* 文件名安全化：只保留字母数字点下划线连字符，中文名转拼音不现实，用序号兜底 */
+  function safeName(name) {
+    var base = (name || 'cover').replace(/\.[a-z0-9]+$/i, '');
+    var ext = extOf(name) || 'png';
+    var cleaned = base.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!cleaned) cleaned = 'cover';
+    return cleaned + '.' + ext;
+  }
+
+  function uniqueName(name, existSet) {
+    var base = safeName(name);
+    if (!existSet[base]) { existSet[base] = 1; return base; }
+    var ext = extOf(base) || 'png';
+    var stem = base.slice(0, base.length - ext.length - 1);
+    var i = 2;
+    while (existSet[stem + '-' + i + '.' + ext]) i++;
+    var out = stem + '-' + i + '.' + ext;
+    existSet[out] = 1;
+    return out;
+  }
+
+  /* ---------------- 载入数据 ---------------- */
+  function loadData() {
+    var src = (window.SITE_DATA && window.SITE_DATA.works) || [];
+    works = src.map(function (w, i) {
+      var id = 'w' + (i + 1);
+      return {
+        id: id,
+        tag: w.tag || '项目',
+        title: w.title || '',
+        desc: w.desc || '',
+        link: w.link || '',
+        covers: coversOf(w)
+      };
+    });
+    /* 分配一个不冲突的新 id */
+    var maxN = 0;
+    works.forEach(function (w) {
+      var n = parseInt(String(w.id).replace(/\D/g, ''), 10);
+      if (n > maxN) maxN = n;
+    });
+    nextId = maxN + 1;
+    currentId = works.length ? works[0].id : null;
+  }
+
+  /* ---------------- 列表渲染 ---------------- */
+  function renderList() {
+    var list = $('work-list');
+    list.textContent = '';
+    $('list-count').textContent = works.length + ' 个';
+
+    works.forEach(function (w) {
+      var item = el('div', 'work-item' + (w.id === currentId ? ' is-active' : ''));
+      item.setAttribute('role', 'button');
+      item.setAttribute('tabindex', '0');
+
+      var img = el('img', 'work-thumb');
+      img.alt = '';
+      img.loading = 'lazy';
+      if (w.covers.length) {
+        img.src = previewSrc(w.covers[0].src);
+      } else {
+        img.removeAttribute('src');
+      }
+      img.addEventListener('error', function () {
+        img.removeAttribute('src');
+        img.style.opacity = '.25';
+      });
+
+      var meta = el('div', 'work-item-meta');
+      meta.appendChild(el('div', 'work-item-title', w.title || '（未命名）'));
+      meta.appendChild(el('div', 'work-item-sub',
+        w.tag + ' · ' + w.covers.length + ' 图' + (w.link ? '' : ' · 无链接')));
+
+      item.appendChild(img);
+      item.appendChild(meta);
+      item.addEventListener('click', function () { select(w.id); });
+      item.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(w.id); }
+      });
+      list.appendChild(item);
+    });
+  }
+
+  function select(id) {
+    currentId = id;
+    renderList();
+    renderForm();
+  }
+
+  function current() {
+    for (var i = 0; i < works.length; i++) if (works[i].id === currentId) return works[i];
+    return null;
+  }
+
+  /* ---------------- 表单渲染 ---------------- */
+  function renderForm() {
+    var w = current();
+    var has = !!w;
+    $('form-title').textContent = has ? '编辑作品' : '新增作品';
+
+    ['f-tag', 'f-title', 'f-desc', 'f-link'].forEach(function (id) {
+      $(id).disabled = !has;
+    });
+    $('btn-save').disabled = !has;
+    $('btn-delete').disabled = !has;
+    $('btn-add-cover').disabled = !has;
+    $('cover-zone').style.opacity = has ? '1' : '.5';
+
+    if (!has) {
+      $('f-tag').value = ''; $('f-title').value = '';
+      $('f-desc').value = ''; $('f-link').value = '';
+      $('desc-len').textContent = '0';
+      renderCovers([]);
+      return;
+    }
+    $('f-tag').value = w.tag;
+    $('f-title').value = w.title;
+    $('f-desc').value = w.desc;
+    $('f-link').value = w.link;
+    $('desc-len').textContent = w.desc.length;
+    renderCovers(w.covers);
+  }
+
+  /* ---------------- 封面列表 ---------------- */
+  function renderCovers(list) {
+    var box = $('cover-list');
+    box.textContent = '';
+
+    list.forEach(function (c, i) {
+      var card = el('div', 'cover-card' + (i === 0 ? ' is-main' : ''));
+
+      var img = el('img', 'cover-card-img');
+      img.alt = '';
+      img.loading = 'lazy';
+      if (c.dataUrl) img.src = c.dataUrl;
+      else img.src = previewSrc(c.src);
+      img.addEventListener('error', function () {
+        img.removeAttribute('src');
+        img.style.opacity = '.3';
+      });
+      img.title = '点击查看大图';
+      img.addEventListener('click', function () {
+        window.open(c.dataUrl || previewSrc(c.src), '_blank', 'noopener');
+      });
+      card.appendChild(img);
+
+      var meta = el('div', 'cover-card-meta');
+      if (i === 0) meta.appendChild(el('span', 'cover-badge', '主封面'));
+      else meta.appendChild(el('span', 'cover-badge', '第 ' + (i + 1) + ' 张'));
+
+      var nameEl = el('div', 'cover-card-name', c.file ? c.file.name : c.src);
+      meta.appendChild(nameEl);
+
+      var alt = el('input');
+      alt.type = 'text';
+      alt.maxLength = ALT_MAX;
+      alt.placeholder = '图片说明（无障碍 alt）';
+      alt.value = c.alt || '';
+      alt.addEventListener('input', function () { c.alt = alt.value; });
+      meta.appendChild(alt);
+
+      var acts = el('div', 'cover-card-acts');
+      if (i > 0) {
+        var up = el('button', 'btn btn-sm', '←');
+        up.type = 'button';
+        up.title = '前移';
+        up.addEventListener('click', function () { moveCover(i, -1); });
+        acts.appendChild(up);
+      }
+      if (i < list.length - 1) {
+        var down = el('button', 'btn btn-sm', '→');
+        down.type = 'button';
+        down.title = '后移';
+        down.addEventListener('click', function () { moveCover(i, 1); });
+        acts.appendChild(down);
+      }
+      var del = el('button', 'btn btn-sm btn-danger', '删');
+      del.type = 'button';
+      del.title = '删除这张';
+      del.addEventListener('click', function () { removeCover(i); });
+      acts.appendChild(del);
+      meta.appendChild(acts);
+
+      card.appendChild(meta);
+      box.appendChild(card);
+    });
+  }
+
+  function moveCover(i, step) {
+    var w = current(); if (!w) return;
+    var j = i + step;
+    if (j < 0 || j >= w.covers.length) return;
+    var tmp = w.covers[i];
+    w.covers[i] = w.covers[j];
+    w.covers[j] = tmp;
+    renderCovers(w.covers);
+  }
+
+  function removeCover(i) {
+    var w = current(); if (!w) return;
+    w.covers.splice(i, 1);
+    renderCovers(w.covers);
+    renderList();
+  }
+
+  /* ---------------- 图片添加（上传逻辑） ---------------- */
+  function addFiles(files) {
+    var w = current();
+    if (!w) { toast('请先选择一个作品'); return; }
+    var list = Array.prototype.slice.call(files);
+    var exist = {};
+    w.covers.forEach(function (c) {
+      if (c.fileName) exist[c.fileName] = 1;
+    });
+
+    list.forEach(function (file) {
+      if (w.covers.length >= MAX_COVERS) {
+        toast('最多 ' + MAX_COVERS + ' 张封面');
+        return;
+      }
+      var ext = extOf(file.name);
+      if (ALLOWED_EXT.indexOf(ext) === -1) {
+        toast('「' + file.name + '」格式不支持（仅 png / jpg / jpeg / webp / gif）');
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        toast('「' + file.name + '」超过 300KB，请先压缩再上传');
+        return;
+      }
+      var fileName = uniqueName(file.name, exist);
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        w.covers.push({
+          src: COVER_DIR + fileName,
+          alt: '',
+          file: file,
+          fileName: fileName,
+          dataUrl: e.target.result
+        });
+        renderCovers(w.covers);
+        renderList();
+      };
+      reader.onerror = function () { toast('「' + file.name + '」读取失败'); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* ---------------- 校验 ---------------- */
+  function validate(w) {
+    var errs = [];
+    if (!w.tag.trim()) errs.push('分类标签不能为空');
+    else if (w.tag.length > LABEL_MAX) errs.push('分类标签不超过 ' + LABEL_MAX + ' 字');
+    if (!w.title.trim()) errs.push('作品名称不能为空');
+    else if (w.title.length > TITLE_MAX) errs.push('作品名称不超过 ' + TITLE_MAX + ' 字');
+    if (!w.desc.trim()) errs.push('一句话简介不能为空');
+    else if (w.desc.length > DESC_MAX) errs.push('简介不超过 ' + DESC_MAX + ' 字');
+    if (w.link && w.link !== '#' && !/^https?:\/\//i.test(w.link)) {
+      errs.push('链接需以 http:// 或 https:// 开头，或留空');
+    }
+    if (w.covers.length > MAX_COVERS) errs.push('封面最多 ' + MAX_COVERS + ' 张');
+    w.covers.forEach(function (c, i) {
+      if (!c.src) errs.push('第 ' + (i + 1) + ' 张封面缺少图片路径');
+      if (c.alt && c.alt.length > ALT_MAX) errs.push('第 ' + (i + 1) + ' 张的图片说明不超过 ' + ALT_MAX + ' 字');
+      if (c.file && c.file.size > MAX_FILE_BYTES) errs.push('第 ' + (i + 1) + ' 张超过 300KB');
+    });
+    return errs;
+  }
+
+  function showErrors(errs) {
+    var box = $('err-list');
+    box.textContent = '';
+    box.hidden = errs.length === 0;
+    errs.forEach(function (e) { box.appendChild(el('li', null, e)); });
+  }
+
+  /* ---------------- 保存与导出 ---------------- */
+  function collect() {
+    var w = current();
+    if (!w) return null;
+    w.tag = $('f-tag').value.trim();
+    w.title = $('f-title').value.trim();
+    w.desc = $('f-desc').value.trim();
+    w.link = $('f-link').value.trim();
+    return w;
+  }
+
+  function buildDataJs() {
+    var lines = [];
+    lines.push('/* Ai先知局 · 网站数据');
+    lines.push('   维护方式：只改本文件；刷新页面即可看到更新。');
+    lines.push('   Publii 维护方式：在 Publii 后台新建文章/页面后重新渲染，输出会覆盖本文件。 */');
+    lines.push('window.SITE_DATA = {');
+    lines.push('  contactEmail: "' + ((window.SITE_DATA && window.SITE_DATA.contactEmail) || 'lymin_li@qq.com') + '",');
+    lines.push('  /* 作品列表');
+    lines.push('     字段说明：');
+    lines.push('       tag   —— 分类标签，如「网站」「小程序」「工具」');
+    lines.push('       title —— 作品名称');
+    lines.push('       desc  —— 一句话简介');
+    lines.push('       link  —— 详情链接；没有就填 "#"');
+    lines.push('       cover —— 兼容旧版的主封面（等同 covers[0]，可继续保留）');
+    lines.push('       covers—— 多张封面路径数组，第一张是主封面');
+    lines.push('       coverAlt —— 封面图片的替代文字（无障碍）');
+    lines.push('');
+    lines.push('     模板：');
+    lines.push('     {');
+    lines.push('       tag: "网站",');
+    lines.push('       title: "作品名称",');
+    lines.push('       desc: "一句话介绍这个作品做了什么。",');
+    lines.push('       link: "#",');
+    lines.push('       cover: "assets/covers/xxx.png",');
+    lines.push('       covers: ["assets/covers/xxx.png", "assets/covers/yyy.png"],');
+    lines.push('       coverAlt: "作品名称 界面截图"');
+    lines.push('     }');
+    lines.push('  */');
+    lines.push('  works: [');
+    lines.push('');
+    works.forEach(function (w) {
+      var hasCover = w.covers.length > 0;
+      lines.push('    {');
+      lines.push('      tag: ' + JSON.stringify(w.tag) + ',');
+      lines.push('      title: ' + JSON.stringify(w.title) + ',');
+      lines.push('      desc: ' + JSON.stringify(w.desc) + ',');
+      /* 没有封面时 link 就是最后一个字段，不留尾随逗号 */
+      lines.push('      link: ' + JSON.stringify(w.link || '#') + (hasCover ? ',' : ''));
+      if (hasCover) {
+        /* 主封面同时写 cover 与 covers，旧读取逻辑照样能用 */
+        lines.push('      cover: ' + JSON.stringify(w.covers[0].src) + ',');
+        lines.push('      covers: [');
+        w.covers.forEach(function (c, i) {
+          var entry = JSON.stringify(c.src);
+          if (c.alt) entry = '{ src: ' + JSON.stringify(c.src) + ', alt: ' + JSON.stringify(c.alt) + ' }';
+          lines.push('        ' + entry + (i < w.covers.length - 1 ? ',' : ''));
+        });
+        lines.push('      ],');
+        var firstAlt = w.covers[0].alt || '';
+        /* coverAlt 是最后一个字段，不加尾随逗号 */
+        if (firstAlt) lines.push('      coverAlt: ' + JSON.stringify(firstAlt));
+      }
+      lines.push('    }' + (works.indexOf(w) < works.length - 1 ? ',' : ''));
+      lines.push('');
+    });
+    lines.push('  ]');
+    lines.push('};');
+    return lines.join('\n');
+  }
+
+  function download(filename, text) {
+    var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+    }, 100);
+  }
+
+  function downloadImages() {
+    var w = current();
+    if (!w) return;
+    var pend = w.covers.filter(function (c) { return c.file; });
+    if (!pend.length) { toast('没有待下载的新图片'); return; }
+    pend.forEach(function (c) {
+      var a = document.createElement('a');
+      a.href = c.dataUrl;
+      a.download = c.fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+    toast('已下载 ' + pend.length + ' 个图片文件，请放入 ' + COVER_DIR);
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+  function bind() {
+    $('btn-new').addEventListener('click', function () {
+      var w = {
+        id: 'w' + nextId, tag: '', title: '', desc: '', link: '', covers: []
+      };
+      nextId++;
+      works.push(w);
+      select(w.id);
+      $('f-tag').focus();
+    });
+
+    $('btn-delete').addEventListener('click', function () {
+      var w = current();
+      if (!w) return;
+      if (!window.confirm('确定删除「' + (w.title || '未命名') + '」？此操作不可撤销。')) return;
+      works = works.filter(function (x) { return x.id !== w.id; });
+      currentId = works.length ? works[0].id : null;
+      renderList();
+      renderForm();
+      toast('已删除');
+    });
+
+    $('btn-save').addEventListener('click', function () {
+      var w = collect();
+      if (!w) return;
+      var errs = validate(w);
+      showErrors(errs);
+      if (errs.length) { toast('有 ' + errs.length + ' 处需要修正'); return; }
+      renderList();
+      refreshOutput();
+      toast('已保存到内存，记得导出 data.js');
+    });
+
+    $('btn-export').addEventListener('click', function () {
+      var bad = [];
+      works.forEach(function (w) {
+        var e = validate(w);
+        if (e.length) bad.push((w.title || '未命名') + '：' + e[0]);
+      });
+      if (bad.length) {
+        showErrors(bad);
+        toast('有 ' + bad.length + ' 个作品未通过校验');
+        return;
+      }
+      download('data.js', buildDataJs());
+      toast('已导出 data.js，请覆盖 assets/js/data.js');
+    });
+
+    $('btn-copy').addEventListener('click', function () {
+      var text = buildDataJs();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          toast('已复制到剪贴板');
+        }, function () {
+          fallbackCopy(text);
+        });
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    $('btn-reset').addEventListener('click', function () {
+      if (!window.confirm('撤销全部修改，重新读取 assets/js/data.js？')) return;
+      loadData();
+      renderList();
+      renderForm();
+      showErrors([]);
+      refreshOutput();
+      toast('已恢复');
+    });
+
+    $('btn-download-images').addEventListener('click', downloadImages);
+
+    $('btn-add-cover').addEventListener('click', function () {
+      $('file-input').click();
+    });
+
+    $('file-input').addEventListener('change', function (e) {
+      addFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    /* 拖拽上传 */
+    var zone = $('cover-zone');
+    ['dragenter', 'dragover'].forEach(function (evt) {
+      zone.addEventListener(evt, function (e) {
+        e.preventDefault();
+        zone.classList.add('is-over');
+      });
+    });
+    ['dragleave', 'drop'].forEach(function (evt) {
+      zone.addEventListener(evt, function (e) {
+        e.preventDefault();
+        zone.classList.remove('is-over');
+      });
+    });
+    zone.addEventListener('drop', function (e) {
+      if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+    });
+
+    /* 表单输入 → 实时同步 */
+    ['f-tag', 'f-title', 'f-desc', 'f-link'].forEach(function (id) {
+      $(id).addEventListener('input', function () {
+        if (id === 'f-desc') $('desc-len').textContent = $('f-desc').value.length;
+      });
+    });
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    toast(ok ? '已复制到剪贴板' : '复制失败，请改用「导出 data.js」');
+  }
+
+  function refreshOutput() {
+    $('output').textContent = buildDataJs();
+  }
+
+  /* ---------------- 启动 ---------------- */
+  loadData();
+  bind();
+  renderList();
+  renderForm();
+  refreshOutput();
+})();
+</script>
+</body>
+</html>
