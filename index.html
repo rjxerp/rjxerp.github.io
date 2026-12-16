@@ -6,7 +6,7 @@
   <title>Ai先知局 · 作品展示</title>
   <meta name="description" content="Ai先知局 —— AI 工具、内容流水线与自动化项目作品展示。">
   <link rel="icon" href="assets/logo.png" type="image/png">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261216">
 </head>
 <body>
   <header class="site-header">
@@ -26,15 +26,25 @@
   <main id="top">
     <section class="hero">
       <div class="wrap hero-inner">
-        <p class="eyebrow">AI · 自动化 · 内容生产</p>
-        <h1>用 AI 把想法<br>变成能用的东西
-          <!-- 手绘波浪线，呼应 Logo 笔触；纯装饰，对辅助技术隐藏 -->
-          <svg class="scribble" viewBox="0 0 360 14" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <path d="M2 9 C 60 3, 110 13, 168 7 S 280 12, 358 5" />
-          </svg>
-        </h1>
-        <p class="hero-desc">这里是 Ai先知局 的作品集。记录从内容流水线到跨平台应用的一次次实践——不追热点，只做能落地、能复用的工具。</p>
-        <a class="btn" href="#works">查看作品 <span class="arrow" aria-hidden="true">↓</span></a>
+        <div class="hero-lead">
+          <p class="eyebrow">AI · 自动化 · 内容生产</p>
+          <h1>用 AI 把想法<br>变成能用的东西
+            <!-- 手绘波浪线，呼应 Logo 笔触；纯装饰，对辅助技术隐藏 -->
+            <svg class="scribble" viewBox="0 0 360 14" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path d="M2 9 C 60 3, 110 13, 168 7 S 280 12, 358 5" />
+            </svg>
+          </h1>
+          <p class="hero-desc">这里是 Ai先知局 的作品集。记录从内容流水线到跨平台应用的一次次实践——不追热点，只做能落地、能复用的工具。</p>
+          <a class="btn" href="#works">查看作品 <span class="arrow" aria-hidden="true">↓</span></a>
+        </div>
+        <!-- 作品索引：内容由 data.js 的 works 数组生成，随作品增减自动更新 -->
+        <nav class="hero-index" aria-label="作品索引">
+          <div class="hero-index-head">
+            <span class="hero-index-title">作品索引</span>
+            <span class="hero-index-count" id="hero-index-count">00</span>
+          </div>
+          <ol class="hero-index-list" id="hero-index-list"></ol>
+        </nav>
       </div>
     </section>
 
@@ -43,6 +53,16 @@
         <div class="section-head reveal">
           <h2>作品展示</h2>
           <p>从业务问题到可用产品，每个项目都源自真实工作场景，附代码仓库与操作说明。</p>
+        </div>
+        <!-- 作品工具条：搜索 + 分类筛选，分类由 data.js 的 tag 自动汇总 -->
+        <div class="work-toolbar" id="work-toolbar" hidden>
+          <div class="work-search">
+            <span class="work-search-icon" aria-hidden="true"></span>
+            <input type="search" id="work-search" placeholder="搜索作品名称、简介或分类" aria-label="搜索作品" autocomplete="off">
+            <button type="button" class="work-search-clear" id="work-search-clear" aria-label="清空搜索" hidden>&times;</button>
+          </div>
+          <div class="work-filters" id="work-filters" role="group" aria-label="按分类筛选作品"></div>
+          <p class="work-count" id="work-count" aria-live="polite"></p>
         </div>
         <div id="work-grid" class="grid"></div>
       </div>
@@ -66,7 +86,7 @@
           <p class="about-body">我的工作方式有三条：先跑起来再谈完美、代码全部公开、文档必须配齐。下面这些作品都可以直接查看源码与操作说明。</p>
         </div>
         <div class="stats reveal">
-          <div class="stat"><strong>6</strong><span>公开项目</span></div>
+          <div class="stat"><strong id="stat-works">0</strong><span>公开项目</span></div>
           <div class="stat"><strong>3</strong><span>技术方向</span></div>
           <div class="stat"><strong>100%</strong><span>本地可运行</span></div>
         </div>
@@ -92,10 +112,20 @@
     </div>
   </footer>
 
+  <!-- 封面放大预览层：双击封面（或移动端单击 / 键盘 Enter）打开 -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" hidden>
+    <button class="lightbox-close" id="lightbox-close" type="button" aria-label="关闭预览">&times;</button>
+    <figure class="lightbox-figure">
+      <img id="lightbox-img" src="" alt="">
+      <p class="lightbox-error" id="lightbox-error" hidden>封面图片加载失败，请稍后重试或直接查看源码仓库。</p>
+      <figcaption id="lightbox-caption"></figcaption>
+    </figure>
+  </div>
+
   <!-- 复制微信号后的提示气泡 -->
   <div class="copy-toast" id="copy-toast" role="status" aria-live="polite"></div>
 
-  <script src="assets/js/data.js"></script>
-  <script src="assets/js/main.js"></script>
+  <script src="assets/js/data.js?v=20261216"></script>
+  <script src="assets/js/main.js?v=20261216"></script>
 </body>
 </html>
