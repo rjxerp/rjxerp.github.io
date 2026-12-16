@@ -112,12 +112,18 @@
     </div>
   </footer>
 
-  <!-- 封面放大预览层：双击封面（或移动端单击 / 键盘 Enter）打开 -->
+  <!-- 封面放大预览层：双击封面（或移动端单击 / 键盘 Enter）打开；多张封面可左右切换 -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" hidden>
     <button class="lightbox-close" id="lightbox-close" type="button" aria-label="关闭预览">&times;</button>
     <figure class="lightbox-figure">
-      <img id="lightbox-img" src="" alt="">
+      <div class="lightbox-stage">
+        <img id="lightbox-img" src="" alt="">
+        <button class="lightbox-nav lightbox-prev" id="lightbox-prev" type="button" aria-label="上一张封面" hidden>&lsaquo;</button>
+        <button class="lightbox-nav lightbox-next" id="lightbox-next" type="button" aria-label="下一张封面" hidden>&rsaquo;</button>
+      </div>
       <p class="lightbox-error" id="lightbox-error" hidden>封面图片加载失败，请稍后重试或直接查看源码仓库。</p>
+      <div class="lightbox-thumbs" id="lightbox-thumbs" role="tablist" aria-label="封面缩略图" hidden></div>
+      <p class="lightbox-count" id="lightbox-count" hidden></p>
       <figcaption id="lightbox-caption"></figcaption>
     </figure>
   </div>
