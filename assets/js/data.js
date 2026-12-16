@@ -54,7 +54,7 @@ window.SITE_DATA = {
       title: "文档格式转换工具",
       desc: "一个功能强大的Windows图形用户界面文档格式转换工具，支持将.doc、.docx、.pdf、Excel和txt格式的文件转换为标准Markdown格式。",
       link: "https://github.com/rjxerp/files_To_MD.git",
-      cover: "assets/covers/doc-converter.png",
+      cover: "assets/covers/file-MD.png",
       coverAlt: "文档格式转换工具批量转换界面"
     },
     {
