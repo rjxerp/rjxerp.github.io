@@ -26,6 +26,95 @@
     return 'm2';
   }
 
+  /* ============================================================
+     0. 封面放大预览层（lightbox）
+     — 桌面端双击封面打开，触屏单击打开（双击手势会与系统缩放冲突）
+     — 键盘：Tab 到封面 → Enter / 空格 打开
+     — 关闭：关闭按钮 / 点击遮罩 / Esc；关闭后焦点回到触发元素
+     ============================================================ */
+  var lightbox = document.getElementById('lightbox');
+  var lbImg = document.getElementById('lightbox-img');
+  var lbCap = document.getElementById('lightbox-caption');
+  var lbErr = document.getElementById('lightbox-error');
+  var lbClose = document.getElementById('lightbox-close');
+  var lbTrigger = null;
+  var lbScrollY = 0;
+  var lbOpenedAt = 0;
+  /* 桌面端（有精确指针）走双击，触屏走单击 */
+  var hasFinePointer = !window.matchMedia || window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  function openLightbox(src, alt, caption, trigger) {
+    if (!lightbox || !lbImg) return;
+    lbTrigger = trigger || null;
+    lbScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+    lbOpenedAt = Date.now();
+
+    lbImg.classList.remove('is-error');
+    lbImg.alt = alt || '';
+    lbImg.src = src;
+    if (lbErr) lbErr.hidden = true;
+    if (lbCap) lbCap.textContent = caption || '';
+
+    lightbox.hidden = false;
+    document.documentElement.classList.add('is-locked');
+    document.body.classList.add('is-locked');
+    if (lbClose) lbClose.focus();
+  }
+
+  function closeLightbox() {
+    if (!lightbox || lightbox.hidden) return;
+    lightbox.hidden = true;
+    document.documentElement.classList.remove('is-locked');
+    document.body.classList.remove('is-locked');
+    lbImg.src = '';
+    /* 锁定滚动会重置位置，这里还原到打开前的位置 */
+    if (lbScrollY) {
+      try { window.scrollTo({ top: lbScrollY, left: 0, behavior: 'instant' }); }
+      catch (err) { window.scrollTo(0, lbScrollY); }
+    }
+    if (lbTrigger && typeof lbTrigger.focus === 'function') lbTrigger.focus();
+    lbTrigger = null;
+  }
+
+  if (lightbox) {
+    if (lbClose) lbClose.addEventListener('click', closeLightbox);
+    /* 点击遮罩关闭：点在图片/说明文字上不关闭；
+       刚打开的 300ms 内忽略，避免双击/双触的第二次点击把窗口秒关 */
+    lightbox.addEventListener('click', function (e) {
+      if (e.target !== lightbox) return;
+      if (Date.now() - lbOpenedAt < 300) return;
+      closeLightbox();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !lightbox.hidden) {
+        e.preventDefault();
+        closeLightbox();
+      }
+    });
+    if (lbImg) {
+      lbImg.addEventListener('load', function () {
+        lbImg.classList.remove('is-error');
+        if (lbErr) lbErr.hidden = true;
+      });
+      lbImg.addEventListener('error', function () {
+        lbImg.classList.add('is-error');
+        lbImg.alt = '封面图片加载失败';
+        if (lbErr) lbErr.hidden = false;
+      });
+    }
+  }
+
+  /* 打开某个作品的封面；无封面 / 封面已损坏时给出明确提示 */
+  function previewCover(cover, item) {
+    var img = cover.querySelector('img.cover-img');
+    if (!img) {
+      showToast(item.cover ? '封面加载失败，暂时无法预览' : '该作品暂无封面图');
+      return;
+    }
+    var caption = (item.title || '未命名项目') + (item.tag ? ' · ' + item.tag : '');
+    openLightbox(img.src, img.alt, caption, cover);
+  }
+
   /* ---------- 1. 渲染作品列表 ---------- */
   var grid = document.getElementById('work-grid');
   if (grid) {
@@ -52,11 +141,49 @@
           img.src = item.cover;
           img.alt = item.coverAlt || ((item.title || '作品') + ' 界面截图');
           img.loading = 'lazy';
+
+          /* 封面加载失败：撤掉破图、换成占位文案，同时取消可预览状态 */
+          img.addEventListener('error', function () {
+            cover.classList.add('is-broken');
+            if (img.parentNode) img.parentNode.removeChild(img);
+            cover.appendChild(el('span', 'cover-fallback', '封面加载失败'));
+            cover.removeAttribute('role');
+            cover.removeAttribute('tabindex');
+            cover.removeAttribute('title');
+          });
           cover.appendChild(img);
+
+          /* 可预览：键盘可达 + 桌面双击 / 触屏单击 */
+          cover.setAttribute('role', 'button');
+          cover.setAttribute('tabindex', '0');
+          cover.setAttribute('aria-label', '放大预览：' + (item.title || '作品') + ' 封面');
+          cover.title = '双击放大预览';
+          cover.addEventListener('dblclick', function (e) {
+            e.preventDefault();
+            previewCover(cover, item);
+          });
+          cover.addEventListener('click', function () {
+            /* 触屏没有可靠的双击手势，用单击打开；桌面端单击保持无行为 */
+            if (!hasFinePointer) previewCover(cover, item);
+          });
+          cover.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+              e.preventDefault();
+              previewCover(cover, item);
+            }
+          });
         } else {
           // 纯装饰图形：不进辅助技术与 Tab 顺序
           cover.setAttribute('aria-hidden', 'true');
           cover.appendChild(el('span', 'cover-art'));
+          /* 没有封面可放大，但也要给明确反馈，而不是毫无反应 */
+          cover.addEventListener('dblclick', function (e) {
+            e.preventDefault();
+            showToast('该作品暂无封面图');
+          });
+          cover.addEventListener('click', function () {
+            if (!hasFinePointer) showToast('该作品暂无封面图');
+          });
         }
         card.appendChild(cover);
 
@@ -93,9 +220,189 @@
     }
   }
 
+  /* ---------- 1b. Hero 作品索引（与作品区同源，自动增减） ---------- */
+  var idxList = document.getElementById('hero-index-list');
+  var idxCount = document.getElementById('hero-index-count');
+  if (idxList) {
+    var idxWorks = Array.isArray(data.works) ? data.works : [];
+
+    if (idxCount) idxCount.textContent = ('0' + idxWorks.length).slice(-2);
+
+    idxWorks.forEach(function (item, index) {
+      var li = el('li', 'hero-index-item');
+      var link = el('a', 'hero-index-link');
+
+      var target = item.link || '#';
+      link.href = target;
+      if (target !== '#' && /^https?:\/\//i.test(target)) {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
+
+      var no = el('span', 'hero-index-no', ('0' + (index + 1)).slice(-2));
+      no.setAttribute('aria-hidden', 'true'); /* 编号对读屏是噪音，隐藏 */
+      link.appendChild(no);
+      link.appendChild(el('span', 'hero-index-name', item.title || '未命名项目'));
+      link.appendChild(el('span', 'hero-index-tag', item.tag || ''));
+
+      li.appendChild(link);
+      idxList.appendChild(li);
+    });
+  }
+
+  /* ---------- 1c. 作品搜索 + 分类筛选 ---------- */
+  var toolbar = document.getElementById('work-toolbar');
+  var searchInput = document.getElementById('work-search');
+  var searchClear = document.getElementById('work-search-clear');
+  var filterGroup = document.getElementById('work-filters');
+  var countText = document.getElementById('work-count');
+  var cards = grid ? Array.prototype.slice.call(grid.querySelectorAll('.card')) : [];
+
+  if (grid && cards.length) {
+    var allWorks = Array.isArray(data.works) ? data.works : [];
+
+    /* 分类清单：作品 tag 去重，按出现顺序 */
+    var tagList = [];
+    allWorks.forEach(function (item) {
+      var t = item.tag || '项目';
+      if (tagList.indexOf(t) === -1) tagList.push(t);
+    });
+
+    var filterState = { kw: '', tag: '全部' };
+
+    /* 标题高亮：拆成文本节点 + <mark>，不用 innerHTML */
+    function renderTitle(h3, title, kw) {
+      if (!h3) return;
+      h3.textContent = '';
+      if (!kw) {
+        h3.textContent = title;
+        return;
+      }
+      var lower = title.toLowerCase();
+      var pos = 0;
+      var idx = lower.indexOf(kw, pos);
+      while (idx !== -1) {
+        if (idx > pos) h3.appendChild(document.createTextNode(title.slice(pos, idx)));
+        var mark = document.createElement('mark');
+        mark.textContent = title.slice(idx, idx + kw.length);
+        h3.appendChild(mark);
+        pos = idx + kw.length;
+        idx = lower.indexOf(kw, pos);
+      }
+      if (pos < title.length) h3.appendChild(document.createTextNode(title.slice(pos)));
+    }
+
+    /* 空状态：筛选无结果时出现 */
+    var emptyTip = el('p', 'empty-tip work-empty');
+    emptyTip.hidden = true;
+    var emptyText = el('span', '', '没有匹配的作品，试试换个关键词或清除筛选。');
+    var emptyBtn = el('button', 'work-reset', '清除筛选');
+    emptyBtn.type = 'button';
+    emptyTip.appendChild(emptyText);
+    emptyTip.appendChild(emptyBtn);
+    grid.appendChild(emptyTip);
+
+    function resetAll() {
+      filterState.kw = '';
+      filterState.tag = '全部';
+      if (searchInput) searchInput.value = '';
+      if (searchClear) searchClear.hidden = true;
+      Array.prototype.forEach.call(filterGroup ? filterGroup.querySelectorAll('.work-filter') : [], function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-filter') === '全部' ? 'true' : 'false');
+      });
+      applyFilter();
+      if (searchInput) searchInput.focus();
+    }
+
+    function applyFilter() {
+      var kw = filterState.kw.trim().toLowerCase();
+      var shown = 0;
+
+      cards.forEach(function (card, i) {
+        var item = allWorks[i] || {};
+        var haystack = ((item.title || '') + ' ' + (item.desc || '') + ' ' + (item.tag || '')).toLowerCase();
+        var okKeyword = !kw || haystack.indexOf(kw) !== -1;
+        var okTag = filterState.tag === '全部' || (item.tag || '项目') === filterState.tag;
+        var ok = okKeyword && okTag;
+
+        card.hidden = !ok;
+        if (ok) {
+          shown++;
+          /* 过滤后立即可见：卡片可能尚未滚动进入视口，
+             不能等 IntersectionObserver，否则筛选出来的结果看起来是空白 */
+          card.classList.add('is-visible');
+          renderTitle(card.querySelector('h3'), item.title || '未命名项目', kw);
+        }
+      });
+
+      emptyTip.hidden = shown !== 0;
+
+      if (countText) {
+        countText.textContent = '显示 ' + shown + ' / ' + cards.length + ' 个项目';
+      }
+      if (searchClear) searchClear.hidden = !filterState.kw;
+    }
+
+    /* 筛选按钮：全部 + 各分类 */
+    if (filterGroup) {
+      ['全部'].concat(tagList).forEach(function (label) {
+        var btn = el('button', 'work-filter', label);
+        btn.type = 'button';
+        btn.setAttribute('data-filter', label);
+        btn.setAttribute('aria-pressed', label === '全部' ? 'true' : 'false');
+        btn.addEventListener('click', function () {
+          filterState.tag = label;
+          Array.prototype.forEach.call(filterGroup.querySelectorAll('.work-filter'), function (b) {
+            b.setAttribute('aria-pressed', b.getAttribute('data-filter') === label ? 'true' : 'false');
+          });
+          applyFilter();
+        });
+        filterGroup.appendChild(btn);
+      });
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        filterState.kw = searchInput.value;
+        applyFilter();
+      });
+      /* Esc 快速清空 */
+      searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && searchInput.value) {
+          e.preventDefault();
+          searchInput.value = '';
+          filterState.kw = '';
+          applyFilter();
+        }
+      });
+    }
+
+    if (searchClear) {
+      searchClear.addEventListener('click', function () {
+        searchInput.value = '';
+        filterState.kw = '';
+        applyFilter();
+        if (searchInput) searchInput.focus();
+      });
+    }
+
+    emptyBtn.addEventListener('click', resetAll);
+
+    if (toolbar) toolbar.hidden = false;
+    applyFilter();
+  }
+
   /* ---------- 2. 年份 & 联系邮箱 ---------- */
   var year = document.getElementById('year');
   if (year) year.textContent = String(new Date().getFullYear());
+
+  /* ---------- 2a. 作品数同步到「关于」数据面板 ---------- */
+  /* 数量由 data.js 的 works 数组自动带出，避免手写数字与实际条目脱节 */
+  var statWorks = document.getElementById('stat-works');
+  if (statWorks) {
+    var worksCount = Array.isArray(data.works) ? data.works.length : 0;
+    statWorks.textContent = String(worksCount);
+  }
 
   var contact = document.getElementById('contact-link');
   if (contact && data.contactEmail) contact.href = 'mailto:' + data.contactEmail;
@@ -110,7 +417,7 @@
     toast.textContent = msg;
     toast.classList.add('is-show');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toast.classList.remove('is-show'); }, 2200);
+    toastTimer = setTimeout(function () { toast.classList.remove('is-show'); }, 3200);
   }
 
   // 降级方案：老浏览器用临时 textarea + execCommand 复制
