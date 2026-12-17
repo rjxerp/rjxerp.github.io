@@ -150,6 +150,20 @@ window.SITE_DATA = {
         "assets/covers/Excel-xzs4.png",
         "assets/covers/Excel-xzs5.png"
       ],
+    },
+
+    {
+      tag: "Web应用",
+      title: "纯静态的作品集展示网站模板",
+      desc: "一个纯静态的作品集展示模板，使用者改一个配置文件即可上线自己的站点。零依赖、无构建步骤，不需要 npm install，不依赖任何前端框架，本地起一个静态服务器即可运行。",
+      link: "https://github.com/rjxerp/web-template.git",
+      cover: "assets/covers/web-template.png",
+      covers: [
+        "assets/covers/web-template.png",
+        "assets/covers/web-template1.png",
+        "assets/covers/web-template2.png",
+        "assets/covers/web-template4.png"
+      ],
     }
 
   ]
