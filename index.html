@@ -6,7 +6,18 @@
   <title>Ai先知局 · 作品展示</title>
   <meta name="description" content="Ai先知局 —— AI 工具、内容流水线与自动化项目作品展示。">
   <link rel="icon" href="assets/logo.png" type="image/png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261216">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261217">
+  <!-- 皮肤首屏脚本：在 body 解析前套用已保存主题，避免刷新时先白后暗的闪烁 -->
+  <script>
+    (function () {
+      'use strict';
+      try {
+        var t = localStorage.getItem('aixianzhi-skin') || '';
+        var valid = { '': 1, dark: 1, navy: 1, bamboo: 1 };
+        if (valid[t]) document.documentElement.setAttribute('data-theme', t);
+      } catch (e) { /* 隐私模式下 localStorage 不可用，保持默认皮肤 */ }
+    })();
+  </script>
   <style>
     /* 管理入口密码校验弹层：复用全站变量，保持手作风 + 极简视觉一致 */
     .admin-gate {
@@ -182,8 +193,131 @@
     </div>
   </div>
 
+  <!-- 皮肤切换入口：常驻右下角，桌面/移动一致；主题选择持久化到 localStorage -->
+  <button class="skin-fab" id="skin-fab" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="skin-panel" aria-label="切换网站皮肤">
+    <span class="skin-fab-icon" aria-hidden="true">◐</span>
+    <span class="skin-fab-name" id="skin-fab-name">皮肤</span>
+  </button>
+  <div class="skin-panel" id="skin-panel" role="dialog" aria-labelledby="skin-panel-title" hidden>
+    <div class="skin-panel-head">
+      <span class="skin-panel-title" id="skin-panel-title">网站皮肤</span>
+      <span class="skin-panel-hint">自动保存</span>
+    </div>
+    <div class="skin-list" id="skin-list"></div>
+  </div>
+  <div class="skin-toast" id="skin-toast" role="status" aria-live="polite"></div>
+
   <script src="assets/js/data.js?v=20261216"></script>
-  <script src="assets/js/main.js?v=20261216"></script>
+  <script src="assets/js/main.js?v=20261217"></script>
+  <script>
+    (function () {
+      'use strict';
+      var STORE = 'aixianzhi-skin';
+      var SKINS = [
+        { id: '',      name: '默认 · 纸白朱砂', desc: 'PAPER / VERMILION', c1: '#FBFAF8', c2: '#C8322A' },
+        { id: 'navy',  name: '藏青 · 鎏金',     desc: 'NAVY / GOLD',       c1: '#1B2A4A', c2: '#8A6310' },
+        { id: 'dark',  name: '墨夜 · 深灰',     desc: 'DARK / SLATE',      c1: '#141414', c2: '#E8675A' },
+        { id: 'bamboo',name: '青竹 · 竹青',     desc: 'BAMBOO / GREEN',    c1: '#EFF3EB', c2: '#2F5A3D' }
+      ];
+      var fab = document.getElementById('skin-fab');
+      var fabName = document.getElementById('skin-fab-name');
+      var panel = document.getElementById('skin-panel');
+      var list = document.getElementById('skin-list');
+      var toast = document.getElementById('skin-toast');
+      var buttons = [];
+      var toastTimer = null;
+      if (!fab || !panel || !list || !toast) return;
+
+      function current() {
+        return document.documentElement.getAttribute('data-theme') || '';
+      }
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('is-show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove('is-show'); }, 1800);
+      }
+      function apply(id, announce) {
+        if (id) document.documentElement.setAttribute('data-theme', id);
+        else document.documentElement.removeAttribute('data-theme');
+        try { localStorage.setItem(STORE, id); } catch (e) {}
+        var chosen = SKINS.filter(function (s) { return s.id === id; })[0];
+        if (fabName) fabName.textContent = chosen ? chosen.name.split(' · ')[0] : '皮肤';
+        buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-skin') === id ? 'true' : 'false'); });
+        if (announce) showToast('已切换：' + (chosen ? chosen.name : '默认皮肤'));
+      }
+
+      // 一次性建按钮，缓存引用
+      var frag = document.createDocumentFragment();
+      SKINS.forEach(function (s) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'skin-option';
+        b.setAttribute('data-skin', s.id);
+        b.setAttribute('aria-pressed', 'false');
+        var sw = document.createElement('span');
+        sw.className = 'skin-swatch'; sw.setAttribute('aria-hidden', 'true');
+        var c1 = document.createElement('i'); c1.style.background = s.c1;
+        var c2 = document.createElement('i'); c2.style.background = s.c2;
+        sw.appendChild(c1); sw.appendChild(c2);
+        var meta = document.createElement('span');
+        meta.className = 'skin-meta';
+        var nm = document.createElement('span'); nm.className = 'skin-name'; nm.textContent = s.name;
+        var ds = document.createElement('span'); ds.className = 'skin-desc'; ds.textContent = s.desc;
+        meta.appendChild(nm); meta.appendChild(ds);
+        var ck = document.createElement('span'); ck.className = 'skin-check'; ck.setAttribute('aria-hidden', 'true');
+        b.appendChild(sw); b.appendChild(meta); b.appendChild(ck);
+        buttons.push(b);
+        frag.appendChild(b);
+      });
+      list.appendChild(frag);
+
+      // 同步选中标记（ck 用 ✓ 指示，与其他标识共同表达，不只靠颜色）
+      function refreshCheck() {
+        buttons.forEach(function (b) {
+          var on = b.getAttribute('aria-pressed') === 'true';
+          var ck = b.querySelector('.skin-check');
+          if (ck) ck.textContent = on ? '✓' : '';
+        });
+      }
+      var origApply = apply;
+      apply = function (id, announce) {
+        origApply(id, announce);
+        refreshCheck();
+      };
+
+      list.addEventListener('click', function (e) {
+        var b = e.target.closest('.skin-option');
+        if (!b) return;
+        apply(b.getAttribute('data-skin') || '', true);
+      });
+
+      function open() {
+        panel.hidden = false;
+        fab.setAttribute('aria-expanded', 'true');
+        if (buttons.length) buttons[0].focus();
+      }
+      function close(restoreFocus) {
+        panel.hidden = true;
+        fab.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) fab.focus();
+      }
+      fab.addEventListener('click', function () {
+        if (panel.hidden) open(); else close(true);
+      });
+      document.addEventListener('click', function (e) {
+        if (panel.hidden) return;
+        if (!panel.contains(e.target) && !fab.contains(e.target)) close(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (panel.hidden) return;
+        if (e.key === 'Escape') { e.preventDefault(); close(true); }
+      });
+
+      // 首屏脚本已套用 saved 主题，这里只同步 UI 状态，不再写存储
+      apply(current(), false);
+    })();
+  </script>
   <script>
     (function () {
       'use strict';
