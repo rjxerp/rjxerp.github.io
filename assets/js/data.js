@@ -80,7 +80,8 @@ window.SITE_DATA = {
       link: "https://github.com/rjxerp/files_To_MD.git",
       cover: "assets/covers/file-MD.png",
       covers: [
-        { src: "assets/covers/file-MD.png", alt: "文档格式转换工具批量转换界面" }
+        { src: "assets/covers/file-MD.png", alt: "文档格式转换工具批量转换界面" },
+        "assets/covers/sample-3.png"
       ],
       coverAlt: "文档格式转换工具批量转换界面"
     },
