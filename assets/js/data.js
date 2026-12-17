@@ -134,6 +134,22 @@ window.SITE_DATA = {
         "assets/covers/file_tree_generator5.png"
       ],
       coverAlt: "文件浏览器主界面"
+    },
+
+    {
+      tag: "VBA代码",
+      title: "Excel超能小助手",
+      desc: "『Excel超能小助手』是一组用于简化和增强 Excel 功能的 VBA 宏代码集合。它把日常重复的表格整理、账务登记、报表生成与工作簿维护动作，固化为一组可以直接点击的入口，让使用者在不改变 Excel 原有操作习惯的前提下完成这些任务。",
+      link: "https://github.com/rjxerp/Excel-zhushou.git",
+      cover: "assets/covers/Excel-xzs.png",
+      covers: [
+        "assets/covers/Excel-xzs.png",
+        "assets/covers/Excel-xzs1.png",
+        "assets/covers/Excel-xzs2.png",
+        "assets/covers/Excel-xzs3.png",
+        "assets/covers/Excel-xzs4.png",
+        "assets/covers/Excel-xzs5.png"
+      ],
     }
 
   ]
