@@ -86,6 +86,11 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
 .btn-ghost { background: transparent; border-color: transparent; color: var(--sub); }
 .btn-ghost:hover { border-color: var(--border); color: var(--ink); }
 .btn-sm { min-height: 30px; padding: 0 10px; font-size: 12px; }
+.draft-badge {
+  font-family: var(--font-mono); font-size: 11px; color: var(--success);
+  background: var(--success-soft); border: 1px solid var(--success);
+  border-radius: var(--radius); padding: 4px 8px; letter-spacing: .04em;
+}
 
 .layout {
   display: grid; grid-template-columns: 320px minmax(0, 1fr);
@@ -238,8 +243,10 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
   <h1>作品管理器</h1>
   <p class="tagline">Ai先知局 · LOCAL ADMIN</p>
   <span class="spacer"></span>
+  <span class="draft-badge" id="draft-badge" hidden>● 草稿已自动保存</span>
   <button class="btn" id="btn-reset" type="button">撤销全部修改</button>
   <button class="btn" id="btn-copy" type="button">复制 data.js</button>
+  <button class="btn" id="btn-write" type="button">写回 data.js</button>
   <button class="btn btn-primary" id="btn-export" type="button">导出 data.js</button>
 </div>
 
@@ -257,9 +264,9 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
     <h2 id="form-title">编辑作品</h2>
 
     <div class="notice" id="notice">
-      本工具<strong>不连接服务器</strong>：改动保存在内存里，点右上角
-      <strong>导出 data.js</strong> 下载新文件，再覆盖
-      <code>assets/js/data.js</code> 即可生效。图片文件请放进
+      本工具<strong>不连接服务器</strong>：输入的内容会<strong>自动存为本机浏览器草稿</strong>，刷新或关掉页面都不会丢；确认无误后点
+      <strong>写回 data.js</strong>（浏览器支持时可直接覆盖本地文件）或 <strong>导出 data.js</strong> 下载新文件覆盖
+      <code>assets/js/data.js</code> 即真正生效。作品简介<strong>不限字数</strong>，卡片超出 3 行的部分点「详细介绍↗」看全文。图片文件请放进
       <code>assets/covers/</code> 目录。
     </div>
 
@@ -277,15 +284,15 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
     </div>
 
     <div class="field">
-      <label for="f-desc">一句话简介</label>
-      <textarea id="f-desc" maxlength="120" placeholder="这个作品做了什么、解决什么问题"></textarea>
-      <p class="hint"><span id="desc-len">0</span> / 120 字（卡片显示 3 行，超出省略）</p>
+      <label for="f-desc">作品简介</label>
+      <textarea id="f-desc" placeholder="这个作品做了什么、解决什么问题（不限字数）"></textarea>
+      <p class="hint"><span id="desc-len">0</span> 字（不限字数；卡片显示 3 行，超出部分点「详细介绍↗」看全文）</p>
     </div>
 
     <div class="field">
       <label for="f-link">源码 / 详情链接</label>
       <input type="text" id="f-link" placeholder="https://github.com/… 或留空">
-      <p class="hint">留空则卡片显示为「查看详情 →」但不跳转。</p>
+      <p class="hint">留空则卡片显示为「作品链接 →」但不跳转。</p>
     </div>
 
     <div class="field">
@@ -298,10 +305,10 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
         <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
         <p class="hint" style="margin-top:12px;">
           支持拖拽图片到本区域；也可直接填写已放好的图片路径，如
-          <code style="font-family:var(--font-mono)">assets/covers/xxx.png</code>。
+          <code style="font-family:var(--font-mono)">assets/covers/xxx.webp</code>（推荐 WebP，单张 ≤150KB）。
         </p>
       </div>
-      <p class="hint">第一张为主封面；卡片右下角会显示总张数，双击封面可逐张查看。</p>
+      <p class="hint">第一张为主封面；卡片右下角会显示总张数，点击封面可逐张查看。</p>
     </div>
 
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
@@ -322,7 +329,7 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="../assets/js/data.js"></script>
+<script src="../assets/js/data.js?v=20261218q"></script>
 <script>
 (function () {
   'use strict';
@@ -333,12 +340,14 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
   var ALLOWED_EXT = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
   var COVER_DIR = 'assets/covers/';
 
-  var LABEL_MAX = 12, TITLE_MAX = 40, DESC_MAX = 120, ALT_MAX = 40;
+  var LABEL_MAX = 12, TITLE_MAX = 40, ALT_MAX = 40;
+  var DRAFT_KEY = 'aixianzhi-admin-draft-v1';   /* 本机草稿，刷新不丢 */
 
   /* ---------------- 状态 ---------------- */
   var works = [];          /* 当前编辑中的作品列表（深拷贝自 data.js） */
   var currentId = null;    /* 当前编辑的作品 id */
   var nextId = 1;
+  var draftTimer = null;
 
   var $ = function (id) { return document.getElementById(id); };
   var el = function (tag, cls, text) {
@@ -426,6 +435,81 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
     });
     nextId = maxN + 1;
     currentId = works.length ? works[0].id : null;
+  }
+
+  /* ---------------- 草稿：输入即存本机，刷新不丢 ---------------- */
+  function setDraftBadge(on, msg) {
+    var b = $('draft-badge');
+    if (!b) return;
+    b.hidden = !on;
+    b.textContent = msg || '● 草稿已自动保存';
+  }
+
+  /* 草稿只存纯数据，不存图片 dataUrl（localStorage 有容量上限） */
+  function slimWorks() {
+    return works.map(function (w) {
+      return {
+        id: w.id, tag: w.tag, title: w.title, desc: w.desc, link: w.link,
+        covers: w.covers.map(function (c) {
+          return { src: c.src, alt: c.alt || '', fileName: c.fileName || '' };
+        })
+      };
+    });
+  }
+
+  function saveDraft() {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        nextId: nextId, currentId: currentId, works: slimWorks()
+      }));
+      setDraftBadge(true);
+      return true;
+    } catch (e) {
+      setDraftBadge(true, '● 草稿过大，请点「写回 data.js」保存');
+      return false;
+    }
+  }
+
+  function scheduleDraftSave() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(function () {
+      saveDraft();
+      refreshOutput();
+    }, 250);
+  }
+
+  function loadDraft() {
+    try {
+      var raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return false;
+      var d = JSON.parse(raw);
+      if (!d || !Array.isArray(d.works) || !d.works.length) return false;
+      works = d.works.map(function (w) {
+        return {
+          id: w.id, tag: w.tag || '', title: w.title || '',
+          desc: w.desc || '', link: w.link || '',
+          covers: (w.covers || []).map(function (c) {
+            return { src: c.src, alt: c.alt || '', fileName: c.fileName || '' };
+          })
+        };
+      });
+      var maxN = 0;
+      works.forEach(function (w) {
+        var n = parseInt(String(w.id).replace(/\D/g, ''), 10);
+        if (n > maxN) maxN = n;
+      });
+      nextId = d.nextId > maxN ? d.nextId : maxN + 1;
+      currentId = null;
+      works.forEach(function (w) { if (w.id === d.currentId) currentId = w.id; });
+      if (!currentId) currentId = works[0].id;
+      setDraftBadge(true, '● 已恢复未导出的草稿');
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function clearDraft() {
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    setDraftBadge(false);
   }
 
   /* ---------------- 列表渲染 ---------------- */
@@ -542,7 +626,10 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
       alt.maxLength = ALT_MAX;
       alt.placeholder = '图片说明（无障碍 alt）';
       alt.value = c.alt || '';
-      alt.addEventListener('input', function () { c.alt = alt.value; });
+      alt.addEventListener('input', function () {
+        c.alt = alt.value;
+        scheduleDraftSave();
+      });
       meta.appendChild(alt);
 
       var acts = el('div', 'cover-card-acts');
@@ -579,12 +666,14 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
     var tmp = w.covers[i];
     w.covers[i] = w.covers[j];
     w.covers[j] = tmp;
+    saveDraft();
     renderCovers(w.covers);
   }
 
   function removeCover(i) {
     var w = current(); if (!w) return;
     w.covers.splice(i, 1);
+    saveDraft();
     renderCovers(w.covers);
     renderList();
   }
@@ -623,6 +712,7 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
           fileName: fileName,
           dataUrl: e.target.result
         });
+        saveDraft();
         renderCovers(w.covers);
         renderList();
       };
@@ -638,8 +728,7 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
     else if (w.tag.length > LABEL_MAX) errs.push('分类标签不超过 ' + LABEL_MAX + ' 字');
     if (!w.title.trim()) errs.push('作品名称不能为空');
     else if (w.title.length > TITLE_MAX) errs.push('作品名称不超过 ' + TITLE_MAX + ' 字');
-    if (!w.desc.trim()) errs.push('一句话简介不能为空');
-    else if (w.desc.length > DESC_MAX) errs.push('简介不超过 ' + DESC_MAX + ' 字');
+    if (!w.desc.trim()) errs.push('作品简介不能为空');
     if (w.link && w.link !== '#' && !/^https?:\/\//i.test(w.link)) {
       errs.push('链接需以 http:// 或 https:// 开头，或留空');
     }
@@ -681,7 +770,7 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
     lines.push('     字段说明：');
     lines.push('       tag   —— 分类标签，如「网站」「小程序」「工具」');
     lines.push('       title —— 作品名称');
-    lines.push('       desc  —— 一句话简介');
+    lines.push('       desc  —— 作品简介（不限字数；卡片显示 3 行，超出部分点「详细介绍↗」看全文）');
     lines.push('       link  —— 详情链接；没有就填 "#"');
     lines.push('       cover —— 兼容旧版的主封面（等同 covers[0]，可继续保留）');
     lines.push('       covers—— 多张封面路径数组，第一张是主封面');
@@ -691,10 +780,10 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
     lines.push('     {');
     lines.push('       tag: "网站",');
     lines.push('       title: "作品名称",');
-    lines.push('       desc: "一句话介绍这个作品做了什么。",');
+    lines.push('       desc: "介绍这个作品做了什么、解决什么问题（不限字数）。",');
     lines.push('       link: "#",');
-    lines.push('       cover: "assets/covers/xxx.png",');
-    lines.push('       covers: ["assets/covers/xxx.png", "assets/covers/yyy.png"],');
+    lines.push('       cover: "assets/covers/xxx.webp",');
+    lines.push('       covers: ["assets/covers/xxx.webp", "assets/covers/yyy.webp"],');
     lines.push('       coverAlt: "作品名称 界面截图"');
     lines.push('     }');
     lines.push('  */');
@@ -759,6 +848,52 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
     toast('已下载 ' + pend.length + ' 个图片文件，请放入 ' + COVER_DIR);
   }
 
+  /* ---------------- 写回本地 data.js：长文本真正落地 ----------------
+     优先用浏览器文件选择器直接覆盖 assets/js/data.js；
+     不支持（或用户取消以外的失败）时回退为下载，行为同「导出 data.js」。 */
+  function exportErrors() {
+    var bad = [];
+    works.forEach(function (w) {
+      var e = validate(w);
+      if (e.length) bad.push((w.title || '未命名') + '：' + e[0]);
+    });
+    return bad;
+  }
+
+  function writeBack() {
+    var bad = exportErrors();
+    if (bad.length) {
+      showErrors(bad);
+      toast('有 ' + bad.length + ' 个作品未通过校验');
+      return;
+    }
+    var text = buildDataJs();
+    if (!window.showSaveFilePicker) {
+      download('data.js', text);
+      toast('浏览器不支持直接写回，已下载 data.js，请覆盖 assets/js/data.js');
+      return;
+    }
+    window.showSaveFilePicker({
+      suggestedName: 'data.js',
+      types: [{
+        description: 'JavaScript 数据文件',
+        accept: { 'text/javascript': ['.js'], 'text/plain': ['.js'] }
+      }]
+    }).then(function (handle) {
+      return handle.createWritable().then(function (writable) {
+        return writable.write(text).then(function () { return writable.close(); });
+      });
+    }).then(function () {
+      saveDraft();
+      setDraftBadge(true, '● 已写回 data.js');
+      toast('已写回所选 data.js，长文本已保存');
+    }).catch(function (e) {
+      if (e && e.name === 'AbortError') return;   /* 用户主动取消保存 */
+      download('data.js', text);
+      toast('无法直接写回，已下载 data.js，请覆盖 assets/js/data.js');
+    });
+  }
+
   /* ---------------- 事件绑定 ---------------- */
   function bind() {
     $('btn-new').addEventListener('click', function () {
@@ -768,6 +903,7 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
       nextId++;
       works.push(w);
       select(w.id);
+      saveDraft();
       $('f-tag').focus();
     });
 
@@ -777,6 +913,7 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
       if (!window.confirm('确定删除「' + (w.title || '未命名') + '」？此操作不可撤销。')) return;
       works = works.filter(function (x) { return x.id !== w.id; });
       currentId = works.length ? works[0].id : null;
+      saveDraft();
       renderList();
       renderForm();
       toast('已删除');
@@ -788,17 +925,14 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
       var errs = validate(w);
       showErrors(errs);
       if (errs.length) { toast('有 ' + errs.length + ' 处需要修正'); return; }
+      saveDraft();
       renderList();
       refreshOutput();
-      toast('已保存到内存，记得导出 data.js');
+      toast('已保存（草稿自动存本机），记得写回或导出 data.js');
     });
 
     $('btn-export').addEventListener('click', function () {
-      var bad = [];
-      works.forEach(function (w) {
-        var e = validate(w);
-        if (e.length) bad.push((w.title || '未命名') + '：' + e[0]);
-      });
+      var bad = exportErrors();
       if (bad.length) {
         showErrors(bad);
         toast('有 ' + bad.length + ' 个作品未通过校验');
@@ -807,6 +941,8 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
       download('data.js', buildDataJs());
       toast('已导出 data.js，请覆盖 assets/js/data.js');
     });
+
+    $('btn-write').addEventListener('click', writeBack);
 
     $('btn-copy').addEventListener('click', function () {
       var text = buildDataJs();
@@ -822,8 +958,9 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
     });
 
     $('btn-reset').addEventListener('click', function () {
-      if (!window.confirm('撤销全部修改，重新读取 assets/js/data.js？')) return;
+      if (!window.confirm('撤销全部修改并清除本机草稿，重新读取 assets/js/data.js？')) return;
       loadData();
+      clearDraft();
       renderList();
       renderForm();
       showErrors([]);
@@ -860,12 +997,23 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
       if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
     });
 
-    /* 表单输入 → 实时同步 */
+    /* 表单输入 → 实时同步到内存 + 自动存草稿（不必点「保存修改」也不丢） */
     ['f-tag', 'f-title', 'f-desc', 'f-link'].forEach(function (id) {
       $(id).addEventListener('input', function () {
         if (id === 'f-desc') $('desc-len').textContent = $('f-desc').value.length;
+        var w = current();
+        if (w) {
+          w.tag = $('f-tag').value.trim();
+          w.title = $('f-title').value.trim();
+          w.desc = $('f-desc').value.trim();
+          w.link = $('f-link').value.trim();
+        }
+        scheduleDraftSave();
       });
     });
+
+    /* 关页面前再落一次，防抖未触发时也不丢长文本 */
+    window.addEventListener('beforeunload', function () { saveDraft(); });
   }
 
   function fallbackCopy(text) {
@@ -887,7 +1035,7 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
   }
 
   /* ---------------- 启动 ---------------- */
-  loadData();
+  if (!loadDraft()) loadData();   /* 有草稿优先恢复，长文本刷新后仍在 */
   bind();
   renderList();
   renderForm();

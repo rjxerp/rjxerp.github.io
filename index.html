@@ -5,8 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ai先知局 · 作品展示</title>
   <meta name="description" content="Ai先知局 —— AI 工具、内容流水线与自动化项目作品展示。">
-  <link rel="icon" href="assets/logo.png" type="image/png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261217">
+  <!-- 社交分享：微信/朋友圈/X/微博 抓这些字段生成预览卡；og:image 用 PNG 保证兼容性 -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ai先知局">
+  <meta property="og:title" content="Ai先知局 · 作品展示">
+  <meta property="og:description" content="AI 工具、内容流水线与自动化项目作品展示——纯静态、零依赖、本地可运行。">
+  <meta property="og:image" content="https://rjxerp.github.io/assets/logo.png">
+  <meta property="og:url" content="https://rjxerp.github.io/">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://rjxerp.github.io/">
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261218q">
   <!-- 皮肤首屏脚本：在 body 解析前套用已保存主题，避免刷新时先白后暗的闪烁 -->
   <script>
     (function () {
@@ -18,45 +27,13 @@
       } catch (e) { /* 隐私模式下 localStorage 不可用，保持默认皮肤 */ }
     })();
   </script>
-  <style>
-    /* 管理入口密码校验弹层：复用全站变量，保持手作风 + 极简视觉一致 */
-    .admin-gate {
-      position: fixed; inset: 0; z-index: 200;
-      display: flex; align-items: center; justify-content: center;
-      padding: var(--sp-3);
-      background: rgba(20, 20, 20, .55);
-    }
-    .admin-gate-panel {
-      width: min(100%, 420px);
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius);
-      padding: var(--sp-5);
-      box-shadow: var(--shadow-md);
-    }
-    .admin-gate-title { margin: 0 0 var(--sp-1); font-size: var(--fs-md); font-weight: 700; color: var(--ink); }
-    .admin-gate-desc { margin: 0 0 var(--sp-3); font-size: var(--fs-sm); line-height: 1.6; color: var(--sub); }
-    .admin-gate-label { display: block; margin: 0 0 var(--sp-1); font-size: var(--fs-sm); font-weight: 700; color: var(--text); }
-    .admin-gate-input {
-      width: 100%; box-sizing: border-box;
-      padding: 12px var(--sp-2);
-      font: inherit; font-size: var(--fs-base); color: var(--ink);
-      background: var(--bg);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius);
-      outline: none;
-    }
-    .admin-gate-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-    .admin-gate-error { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--danger); }
-    .admin-gate-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-4); }
-    .admin-gate-actions .btn { min-height: 44px; }
-  </style>
 </head>
 <body>
+  <a class="skip-link" href="#works">跳到作品列表</a>
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="#top" aria-label="Ai先知局首页">
-        <img src="assets/logo.png" alt="Ai先知局 Logo" class="brand-logo" width="42" height="42">
+        <img src="assets/logo-small.png" alt="Ai先知局 Logo" class="brand-logo" width="42" height="42">
         <span class="brand-name">Ai先知局</span>
       </a>
       <nav class="nav" aria-label="主导航">
@@ -131,7 +108,7 @@
         </div>
         <div class="stats reveal">
           <div class="stat"><strong id="stat-works">0</strong><span>公开项目</span></div>
-          <div class="stat"><strong>3</strong><span>技术方向</span></div>
+          <div class="stat"><strong id="stat-tags">0</strong><span>技术方向</span></div>
           <div class="stat"><strong>100%</strong><span>本地可运行</span></div>
         </div>
       </div>
@@ -152,12 +129,11 @@
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <span>© <span id="year"></span> Ai先知局</span>
-      <a class="to-top" id="admin-link" href="tools/works-admin.html" hidden>网站管理</a>
       <a class="to-top" href="#top">返回顶部 <span aria-hidden="true">↑</span></a>
     </div>
   </footer>
 
-  <!-- 封面放大预览层：双击封面（或移动端单击 / 键盘 Enter）打开；多张封面可左右切换 -->
+  <!-- 封面放大预览层：单击封面（或键盘 Enter）打开；多张封面可左右切换 -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" hidden>
     <button class="lightbox-close" id="lightbox-close" type="button" aria-label="关闭预览">&times;</button>
     <figure class="lightbox-figure">
@@ -173,25 +149,20 @@
     </figure>
   </div>
 
-  <!-- 复制微信号后的提示气泡 -->
-  <div class="copy-toast" id="copy-toast" role="status" aria-live="polite"></div>
-
-  <!-- 管理入口密码校验弹层：校验通过才允许跳转到作品管理器 -->
-  <div class="admin-gate" id="admin-gate" role="dialog" aria-modal="true" aria-labelledby="admin-gate-title" hidden>
-    <div class="admin-gate-panel">
-      <h3 class="admin-gate-title" id="admin-gate-title">管理入口验证</h3>
-      <p class="admin-gate-desc">进入作品管理器前，请输入管理密码进行验证。</p>
-      <form id="admin-gate-form" novalidate>
-        <label class="admin-gate-label" for="admin-gate-input">管理密码</label>
-        <input class="admin-gate-input" id="admin-gate-input" type="password" autocomplete="off" spellcheck="false" placeholder="请输入管理密码">
-        <p class="admin-gate-error" id="admin-gate-error" role="alert" hidden>密码不正确，请重新输入。</p>
-        <div class="admin-gate-actions">
-          <button class="btn btn-outline" id="admin-gate-cancel" type="button">取消</button>
-          <button class="btn" type="submit">进入</button>
-        </div>
-      </form>
+  <!-- 简介全文弹窗：点卡片"详细介绍↗"打开；右上角关闭按钮 / 点遮罩 / Esc 均可关闭 -->
+  <div class="desc-modal" id="desc-modal" role="dialog" aria-modal="true" aria-labelledby="desc-modal-title" hidden>
+    <div class="desc-modal-panel">
+      <button class="desc-modal-close" id="desc-modal-close" type="button" aria-label="关闭简介">&times;</button>
+      <span class="desc-modal-eyebrow" aria-hidden="true">作品简介 / PROJECT BRIEF</span>
+      <h3 class="desc-modal-title" id="desc-modal-title"></h3>
+      <div class="desc-modal-body">
+        <p class="desc-modal-text" id="desc-modal-text"></p>
+      </div>
     </div>
   </div>
+
+  <!-- 复制微信号后的提示气泡 -->
+  <div class="copy-toast" id="copy-toast" role="status" aria-live="polite"></div>
 
   <!-- 皮肤切换入口：常驻右下角，桌面/移动一致；主题选择持久化到 localStorage -->
   <button class="skin-fab" id="skin-fab" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="skin-panel" aria-label="切换网站皮肤">
@@ -207,18 +178,35 @@
   </div>
   <div class="skin-toast" id="skin-toast" role="status" aria-live="polite"></div>
 
-  <script src="assets/js/data.js?v=20261216"></script>
-  <script src="assets/js/main.js?v=20261217"></script>
+  <script src="assets/js/data.js?v=20261218q"></script>
+  <script src="assets/js/main.js?v=20261218q"></script>
   <script>
     (function () {
       'use strict';
       var STORE = 'aixianzhi-skin';
+      /* 名称/描述在此；色卡从 style.css 的 --swatch-c1/2 读取，避免两处维护 */
       var SKINS = [
-        { id: '',      name: '默认 · 纸白朱砂', desc: 'PAPER / VERMILION', c1: '#FBFAF8', c2: '#C8322A' },
-        { id: 'navy',  name: '藏青 · 鎏金',     desc: 'NAVY / GOLD',       c1: '#1B2A4A', c2: '#8A6310' },
-        { id: 'dark',  name: '墨夜 · 深灰',     desc: 'DARK / SLATE',      c1: '#141414', c2: '#E8675A' },
-        { id: 'bamboo',name: '青竹 · 竹青',     desc: 'BAMBOO / GREEN',    c1: '#EFF3EB', c2: '#2F5A3D' }
+        { id: '',      name: '默认 · 纸白朱砂', desc: 'PAPER / VERMILION' },
+        { id: 'navy',  name: '藏青 · 鎏金',     desc: 'NAVY / GOLD' },
+        { id: 'dark',  name: '墨夜 · 深灰',     desc: 'DARK / SLATE' },
+        { id: 'bamboo',name: '青竹 · 竹青',     desc: 'BAMBOO / GREEN' }
       ];
+      /* 用隐藏探针元素读取各主题色卡，不改动当前 <html> 主题 */
+      function swatchOf(id) {
+        var probe = document.createElement('div');
+        probe.setAttribute('hidden', '');
+        if (id) probe.setAttribute('data-theme', id);
+        document.body.appendChild(probe);
+        var cs = window.getComputedStyle(probe);
+        var c1 = cs.getPropertyValue('--swatch-c1').trim() || '#FBFAF8';
+        var c2 = cs.getPropertyValue('--swatch-c2').trim() || '#C8322A';
+        document.body.removeChild(probe);
+        return { c1: c1, c2: c2 };
+      }
+      SKINS.forEach(function (s) {
+        var sw = swatchOf(s.id);
+        s.c1 = sw.c1; s.c2 = sw.c2;
+      });
       var fab = document.getElementById('skin-fab');
       var fabName = document.getElementById('skin-fab-name');
       var panel = document.getElementById('skin-panel');
@@ -235,7 +223,7 @@
         toast.textContent = msg;
         toast.classList.add('is-show');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { toast.classList.remove('is-show'); }, 1800);
+        toastTimer = setTimeout(function () { toast.classList.remove('is-show'); }, 2400);
       }
       function apply(id, announce) {
         if (id) document.documentElement.setAttribute('data-theme', id);
@@ -295,11 +283,13 @@
       function open() {
         panel.hidden = false;
         fab.setAttribute('aria-expanded', 'true');
+        if (window.aXZModal) { window.aXZModal.lock(); window.aXZModal.hideBg(panel, true); }
         if (buttons.length) buttons[0].focus();
       }
       function close(restoreFocus) {
         panel.hidden = true;
         fab.setAttribute('aria-expanded', 'false');
+        if (window.aXZModal) { window.aXZModal.unlock(); window.aXZModal.hideBg(panel, false); }
         if (restoreFocus) fab.focus();
       }
       fab.addEventListener('click', function () {
@@ -312,59 +302,11 @@
       document.addEventListener('keydown', function (e) {
         if (panel.hidden) return;
         if (e.key === 'Escape') { e.preventDefault(); close(true); }
+        else if (window.aXZModal) window.aXZModal.trap(e, panel);
       });
 
       // 首屏脚本已套用 saved 主题，这里只同步 UI 状态，不再写存储
       apply(current(), false);
-    })();
-  </script>
-  <script>
-    (function () {
-      'use strict';
-      var ADMIN_PASSWORD = '1988271@qq.com';
-      var TARGET = 'tools/works-admin.html';
-
-      var link = document.getElementById('admin-link');
-      var gate = document.getElementById('admin-gate');
-      var form = document.getElementById('admin-gate-form');
-      var input = document.getElementById('admin-gate-input');
-      var err = document.getElementById('admin-gate-error');
-      var cancel = document.getElementById('admin-gate-cancel');
-      if (!link || !gate || !form || !input || !err || !cancel) return;
-
-      function openGate(event) {
-        event.preventDefault();
-        input.value = '';
-        err.hidden = true;
-        gate.hidden = false;
-        input.focus();
-      }
-
-      function closeGate() {
-        gate.hidden = true;
-        err.hidden = true;
-        input.value = '';
-      }
-
-      link.addEventListener('click', openGate);
-      cancel.addEventListener('click', closeGate);
-      gate.addEventListener('click', function (event) {
-        if (event.target === gate) closeGate();
-      });
-      document.addEventListener('keydown', function (event) {
-        if (!gate.hidden && event.key === 'Escape') closeGate();
-      });
-
-      form.addEventListener('submit', function (event) {
-        event.preventDefault();
-        if (input.value === ADMIN_PASSWORD) {
-          window.location.href = TARGET;
-          return;
-        }
-        err.hidden = false;
-        input.focus();
-        input.select();
-      });
     })();
   </script>
 </body>

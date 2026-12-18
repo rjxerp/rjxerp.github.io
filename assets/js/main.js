@@ -10,6 +10,50 @@
   var data = window.SITE_DATA || { works: [] };
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* ============================================================
+     模态层无障碍工具（供本文件与 index.html 内联脚本共用）
+     - trap：把 Tab 焦点循环限制在当前弹层内
+     - hideBg：打开时给背景主体加 aria-hidden，关闭时移除
+     ============================================================ */
+  window.aXZModal = {
+    trap: function (event, modal) {
+      if (!modal || event.key !== 'Tab') return;
+      var sel = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      var nodes = Array.prototype.filter.call(modal.querySelectorAll(sel), function (n) {
+        return !n.hidden && n.getClientRects().length > 0;
+      });
+      if (!nodes.length) { event.preventDefault(); return; }
+      var first = nodes[0], last = nodes[nodes.length - 1];
+      var active = document.activeElement;
+      if (event.shiftKey && (active === first || !modal.contains(active))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (active === last || !modal.contains(active))) {
+        event.preventDefault(); first.focus();
+      }
+    },
+    hideBg: function (modal, on) {
+      Array.prototype.forEach.call(document.body.children, function (node) {
+        if (node === modal || node.tagName === 'SCRIPT' || node.tagName === 'STYLE') return;
+        if (on) node.setAttribute('aria-hidden', 'true');
+        else node.removeAttribute('aria-hidden');
+      });
+    },
+    /* 滚动锁定：计数式，多个弹层叠加/切换时不会提前解锁 */
+    lockCount: 0,
+    lock: function () {
+      this.lockCount++;
+      document.documentElement.classList.add('is-locked');
+      document.body.classList.add('is-locked');
+    },
+    unlock: function () {
+      this.lockCount = Math.max(0, this.lockCount - 1);
+      if (this.lockCount === 0) {
+        document.documentElement.classList.remove('is-locked');
+        document.body.classList.remove('is-locked');
+      }
+    }
+  };
+
   /* 小工具：创建元素并安全写入文本 */
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -58,9 +102,49 @@
     return total > 1 ? base + '（' + (index + 1) + '/' + total + '）' : base;
   }
 
+  /* 简介全文弹窗：与 lightbox 共用 aXZModal 的焦点陷阱/背景隐藏/滚动锁。
+     关闭后卡片简介仍保持原来的 3 行截断状态，不做任何行内展开。 */
+  var descModal = document.getElementById('desc-modal');
+  var dmTitle = document.getElementById('desc-modal-title');
+  var dmText = document.getElementById('desc-modal-text');
+  var dmClose = document.getElementById('desc-modal-close');
+  var dmLastFocus = null;
+
+  function openDescModal(title, text) {
+    if (!descModal || !dmTitle || !dmText) return;
+    dmLastFocus = document.activeElement;
+    dmTitle.textContent = title || '作品简介';
+    dmText.textContent = text || '';
+    descModal.hidden = false;
+    window.aXZModal.lock();
+    window.aXZModal.hideBg(descModal, true);
+    if (dmClose) dmClose.focus();
+  }
+
+  function closeDescModal() {
+    if (!descModal || descModal.hidden) return;
+    descModal.hidden = true;
+    window.aXZModal.unlock();
+    window.aXZModal.hideBg(descModal, false);
+    if (dmLastFocus && typeof dmLastFocus.focus === 'function') dmLastFocus.focus();
+    dmLastFocus = null;
+  }
+
+  if (descModal) {
+    if (dmClose) dmClose.addEventListener('click', closeDescModal);
+    descModal.addEventListener('click', function (e) {
+      if (e.target === descModal) closeDescModal();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (descModal.hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeDescModal(); }
+      else window.aXZModal.trap(e, descModal);
+    });
+  }
+
   /* ============================================================
      0. 封面放大预览层（lightbox）
-     — 桌面端双击封面打开，触屏单击打开（双击手势会与系统缩放冲突）
+     — 单击封面即可打开（桌面与触屏统一，降低发现成本）
      — 键盘：Tab 到封面 → Enter / 空格 打开
      — 关闭：关闭按钮 / 点击遮罩 / Esc；关闭后焦点回到触发元素
      ============================================================ */
@@ -79,8 +163,6 @@
   var lbList = [];        /* 当前作品的封面列表 [{src, alt}] */
   var lbIndex = 0;
   var lbCaption = '';
-  /* 桌面端（有精确指针）走双击，触屏走单击 */
-  var hasFinePointer = !window.matchMedia || window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   /* 渲染当前这一张：更新图片、说明、计数、缩略图高亮、左右按钮显隐 */
   function renderLb() {
@@ -147,16 +229,16 @@
 
     renderLb();
     lightbox.hidden = false;
-    document.documentElement.classList.add('is-locked');
-    document.body.classList.add('is-locked');
+    window.aXZModal.lock();
+    window.aXZModal.hideBg(lightbox, true);
     if (lbClose) lbClose.focus();
   }
 
   function closeLightbox() {
     if (!lightbox || lightbox.hidden) return;
     lightbox.hidden = true;
-    document.documentElement.classList.remove('is-locked');
-    document.body.classList.remove('is-locked');
+    window.aXZModal.unlock();
+    window.aXZModal.hideBg(lightbox, false);
     lbImg.src = '';
     lbList = [];
     if (lbThumbs) lbThumbs.textContent = '';
@@ -191,6 +273,8 @@
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         gotoLb(1);
+      } else {
+        window.aXZModal.trap(e, lightbox);
       }
     });
     if (lbImg) {
@@ -238,6 +322,32 @@
 
   /* ---------- 1. 渲染作品列表 ---------- */
   var grid = document.getElementById('work-grid');
+
+  /* 简介"详细介绍"按钮：仅当文字被 3 行截断时显示，点击弹出全文弹窗。
+     截断判定在卡片进入视口、筛选后、窗口尺寸变化后执行（列数变化会改变文字宽度）。 */
+  function syncOneCard(card) {
+    if (!card) return;
+    var desc = card.querySelector('.card-desc');
+    var btn = card.querySelector('.card-more');
+    if (!desc || !btn) return;
+
+    /* line-clamp 下 scrollHeight 可能只返回截断后的高度，直接比不可靠。
+       做法：临时切到测量态量出完整高度，还原后再与 clamp 高度比较。 */
+    var shownHeight = desc.clientHeight;
+    desc.classList.add('is-measuring');
+    var fullHeight = desc.scrollHeight;
+    desc.classList.remove('is-measuring');
+    var clipped = fullHeight > shownHeight + 1;
+
+    btn.hidden = !clipped;
+    btn.setAttribute('aria-label', clipped ? '查看详细介绍：' + (card.querySelector('h3') ? card.querySelector('h3').textContent : '作品') : '');
+  }
+
+  function syncMoreButtons() {
+    if (!grid) return;
+    Array.prototype.forEach.call(grid.querySelectorAll('.card'), syncOneCard);
+  }
+
   if (grid) {
     var works = Array.isArray(data.works) ? data.works : [];
 
@@ -280,19 +390,17 @@
             cover.appendChild(el('span', 'cover-count', String(coverList.length)));
           }
 
-          /* 可预览：键盘可达 + 桌面双击 / 触屏单击 */
+          /* 可预览：键盘可达 + 单击放大（桌面/触屏统一） */
+          cover.classList.add('is-previewable');
           cover.setAttribute('role', 'button');
           cover.setAttribute('tabindex', '0');
           cover.setAttribute('aria-label', '放大预览：' + (item.title || '作品') + ' 封面' +
             (coverList.length > 1 ? '（共 ' + coverList.length + ' 张）' : ''));
-          cover.title = coverList.length > 1 ? '双击放大预览（可左右切换）' : '双击放大预览';
-          cover.addEventListener('dblclick', function (e) {
-            e.preventDefault();
-            previewCover(cover, item);
-          });
+          cover.title = coverList.length > 1 ? '点击放大预览（可左右切换）' : '点击放大预览';
+          /* 显眼的放大提示角标，降低 discoverability 成本 */
+          cover.appendChild(el('span', 'cover-zoom', '⤢'));
           cover.addEventListener('click', function () {
-            /* 触屏没有可靠的双击手势，用单击打开；桌面端单击保持无行为 */
-            if (!hasFinePointer) previewCover(cover, item);
+            previewCover(cover, item);
           });
           cover.addEventListener('keydown', function (e) {
             if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
@@ -304,13 +412,9 @@
           // 纯装饰图形：不进辅助技术与 Tab 顺序
           cover.setAttribute('aria-hidden', 'true');
           cover.appendChild(el('span', 'cover-art'));
-          /* 没有封面可放大，但也要给明确反馈，而不是毫无反应 */
-          cover.addEventListener('dblclick', function (e) {
-            e.preventDefault();
-            showToast('该作品暂无封面图');
-          });
+          /* 没有封面可放大，也要给明确反馈，而不是毫无反应 */
           cover.addEventListener('click', function () {
-            if (!hasFinePointer) showToast('该作品暂无封面图');
+            showToast('该作品暂无封面图');
           });
         }
         card.appendChild(cover);
@@ -318,8 +422,22 @@
         var body = el('div', 'card-body');
         body.appendChild(el('span', 'card-tag', tag));
         body.appendChild(el('h3', '', item.title || '未命名项目'));
-        body.appendChild(el('p', '', item.desc || ''));
 
+        var desc = el('p', 'card-desc', item.desc || '');
+        body.appendChild(desc);
+
+        /* 详细介绍按钮：默认隐藏，由 syncMoreButtons 按截断状态显示；
+           文案恒为"详细介绍↗"，点击只开弹窗，卡片简介始终保持 3 行截断 */
+        var moreBtn = el('button', 'card-more', '详细介绍↗');
+        moreBtn.type = 'button';
+        moreBtn.hidden = true;
+        moreBtn.setAttribute('aria-haspopup', 'dialog');
+        moreBtn.addEventListener('click', function () {
+          openDescModal(
+            card.querySelector('h3') ? card.querySelector('h3').textContent : '作品',
+            desc.textContent
+          );
+        });
         var link = el('a', 'card-link');
         link.href = item.link || '#';
         var isExternal = link.href !== '#' && /^https?:\/\//i.test(link.href);
@@ -328,9 +446,9 @@
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
           link.title = '将在新标签打开作品源码';
-          link.setAttribute('aria-label', '查看详情：' + (item.title || '未命名项目') + '（在新标签打开）');
+          link.setAttribute('aria-label', '作品链接：' + (item.title || '未命名项目') + '（在新标签打开）');
         }
-        link.appendChild(document.createTextNode('查看详情 '));
+        link.appendChild(document.createTextNode('作品链接'));
         // ↗ 为通用的「新窗口/外链」符号，给用户视觉提示
         var arrow = el('span', 'arrow', isExternal ? '↗' : '→');
         arrow.setAttribute('aria-hidden', 'true');
@@ -338,7 +456,12 @@
         link.addEventListener('click', function () {
           if (isExternal) showToast('已在新标签打开，若加载缓慢请稍候');
         });
-        body.appendChild(link);
+
+        /* 底部行：左「作品链接」、右「详细介绍」，按钮固定在卡片右下角 */
+        var foot = el('div', 'card-foot');
+        foot.appendChild(link);
+        foot.appendChild(moreBtn);
+        body.appendChild(foot);
 
         card.appendChild(body);
         frag.appendChild(card);
@@ -469,6 +592,8 @@
         countText.textContent = '显示 ' + shown + ' / ' + cards.length + ' 个项目';
       }
       if (searchClear) searchClear.hidden = !filterState.kw;
+      /* 筛选改变了可见卡片与文字布局，重算"详细介绍"按钮显示状态 */
+      syncMoreButtons();
     }
 
     /* 筛选按钮：全部 + 各分类 */
@@ -531,6 +656,15 @@
     var worksCount = Array.isArray(data.works) ? data.works.length : 0;
     statWorks.textContent = String(worksCount);
   }
+  /* 技术方向数量由作品 tag 去重动态带出，避免与实际分类脱节 */
+  var statTags = document.getElementById('stat-tags');
+  if (statTags) {
+    var tagSet = {};
+    (Array.isArray(data.works) ? data.works : []).forEach(function (w) {
+      if (w && w.tag) tagSet[w.tag] = 1;
+    });
+    statTags.textContent = String(Object.keys(tagSet).length);
+  }
 
   var contact = document.getElementById('contact-link');
   if (contact && data.contactEmail) contact.href = 'mailto:' + data.contactEmail;
@@ -545,7 +679,7 @@
     toast.textContent = msg;
     toast.classList.add('is-show');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toast.classList.remove('is-show'); }, 3200);
+    toastTimer = setTimeout(function () { toast.classList.remove('is-show'); }, 2400);
   }
 
   // 降级方案：老浏览器用临时 textarea + execCommand 复制
@@ -592,12 +726,17 @@
     Array.prototype.forEach.call(revealTargets, function (node) {
       node.classList.add('is-visible');
     });
+    syncMoreButtons();
   } else {
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) {
           entry.target.classList.add('is-visible');
           observer.unobserve(entry.target); // 只入场一次，避免反复闪烁
+          /* 卡片真正进入视口、布局就绪后再判定简介是否被截断，最可靠 */
+          if (entry.target.classList.contains('card')) {
+            window.requestAnimationFrame(function () { syncOneCard(entry.target); });
+          }
         }
       });
     }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
@@ -632,7 +771,7 @@
     navLinks.forEach(function (a) {
       var isActive = a.getAttribute('href') === '#' + currentId;
       a.classList.toggle('is-active', isActive);
-      if (isActive) a.setAttribute('aria-current', 'true');
+      if (isActive) a.setAttribute('aria-current', 'location');
       else a.removeAttribute('aria-current');
     });
   }
@@ -649,4 +788,17 @@
   }, { passive: true });
 
   onScroll();
+
+  /* ---------- 5. "详细介绍"按钮：尺寸/字体变化后重算截断状态 ---------- */
+  var moreTimer = null;
+  function scheduleSync() {
+    if (moreTimer) clearTimeout(moreTimer);
+    moreTimer = setTimeout(syncMoreButtons, 120);
+  }
+  window.addEventListener('resize', scheduleSync, { passive: true });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(syncMoreButtons).catch(function () {});
+  }
+  /* 首屏后再跑一次，确保 reveal 动画与字体就位后判定准确 */
+  window.addEventListener('load', syncMoreButtons);
 })();
