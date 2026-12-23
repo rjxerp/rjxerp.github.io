@@ -155,7 +155,7 @@ window.SITE_DATA = {
 
     {
       tag: "Web应用",
-      title: "纯静态的作品集展示网站模板",
+      title: "Ai先知局作品展示网站模板",
       desc: "一套纯静态的作品集展示模板，改一个配置文件就能换成自己的站点上线。作品卡片、分类筛选、搜索、封面预览这些交互都由原生 HTML/CSS/JS 生成，零依赖、无构建步骤，不用 npm install，也不绑任何前端框架；本地起个静态服务器就能看效果，扔到 GitHub Pages 之类的静态托管即可发布。维护时只动数据文件里的作品数组，标题、简介、标签、封面路径和源码链接都集中在一处，新增或下架作品不必碰页面结构。适合想有个干净作品页、又不想被工具链拖住的人。",
       link: "https://github.com/rjxerp/web-template.git",
       cover: "assets/covers/1.webp",
