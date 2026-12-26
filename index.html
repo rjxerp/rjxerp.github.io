@@ -15,16 +15,20 @@
   <meta name="twitter:card" content="summary">
   <link rel="canonical" href="https://rjxerp.github.io/">
   <link rel="icon" href="assets/favicon.png" type="image/png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261218q">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261226e">
   <!-- 皮肤首屏脚本：在 body 解析前套用已保存主题，避免刷新时先白后暗的闪烁 -->
   <script>
     (function () {
       'use strict';
       try {
-        var t = localStorage.getItem('aixianzhi-skin') || '';
+        var t = localStorage.getItem('aixianzhi-skin');
         var valid = { '': 1, dark: 1, navy: 1, bamboo: 1 };
-        if (valid[t]) document.documentElement.setAttribute('data-theme', t);
-      } catch (e) { /* 隐私模式下 localStorage 不可用，保持默认皮肤 */ }
+        /* 未指定或存有无效值时默认「墨夜 · 深灰」；空串表示用户主动选「纸白 · 朱砂」 */
+        if (!Object.prototype.hasOwnProperty.call(valid, t)) t = 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) { /* 隐私模式下 localStorage 不可用，仍默认「墨夜 · 深灰」 */
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
     })();
   </script>
 </head>
@@ -178,15 +182,15 @@
   </div>
   <div class="skin-toast" id="skin-toast" role="status" aria-live="polite"></div>
 
-  <script src="assets/js/data.js?v=20261218q"></script>
-  <script src="assets/js/main.js?v=20261218q"></script>
+  <script src="assets/js/data.js?v=20261226e"></script>
+  <script src="assets/js/main.js?v=20261226e"></script>
   <script>
     (function () {
       'use strict';
       var STORE = 'aixianzhi-skin';
       /* 名称/描述在此；色卡从 style.css 的 --swatch-c1/2 读取，避免两处维护 */
       var SKINS = [
-        { id: '',      name: '默认 · 纸白朱砂', desc: 'PAPER / VERMILION' },
+        { id: '',      name: '纸白 · 朱砂', desc: 'PAPER / VERMILION' },
         { id: 'navy',  name: '藏青 · 鎏金',     desc: 'NAVY / GOLD' },
         { id: 'dark',  name: '墨夜 · 深灰',     desc: 'DARK / SLATE' },
         { id: 'bamboo',name: '青竹 · 竹青',     desc: 'BAMBOO / GREEN' }

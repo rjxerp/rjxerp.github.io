@@ -718,6 +718,23 @@
     });
   }
 
+  /* ---------- 2c. 发邮件：复制邮箱并提示，同时保留 mailto: 唤起邮件客户端 ---------- */
+  if (contact) {
+    contact.addEventListener('click', function () {
+      var email = data.contactEmail || '';
+      if (!email) return;
+      /* 不拦截默认行为，由 href="mailto:" 唤起邮件客户端；
+         同步完成复制与提示，避免外部协议跳转中断异步剪贴板回调 */
+      var ok = legacyCopy(email);
+      showToast(ok ? ('E_mail已复制:' + email) : ('邮箱：' + email));
+      if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(email).then(function () {
+          showToast('E_mail已复制:' + email);
+        }, function () {});
+      }
+    });
+  }
+
   /* ---------- 3. 滚动入场动画 ---------- */
   var revealTargets = document.querySelectorAll('.reveal');
 

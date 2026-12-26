@@ -85,7 +85,7 @@ rjxerp.github.io-main/
 │   ├── logo.png               站点 Logo 源图（1024×1024 PNG）
 │   ├── logo-small.png         页眉品牌位用图（84×84，2× 适配 42px 显示）
 │   ├── favicon.png            浏览器图标（64×64，由 logo 缩放）
-│   └── covers/                作品封面图目录（41 个 WebP 文件）
+│   └── covers/                作品封面图目录（45 个 WebP 文件）
 └── tools/
     └── works-admin.html       本地作品管理器（可视化编辑并导出 data.js）
 ```
@@ -113,10 +113,19 @@ rjxerp.github.io-main/
 - 更换 Logo 时替换本目录副本即可；页面引用位于 `index.html` 的 `<link rel="icon">` 与 `<img class="brand-logo">`。
 - 若替换 Logo，建议同步重新导出一版 64×64 的 `favicon.png`。
 
+## 视觉规范（Ardot 对齐）
+
+| 维度 | 对齐内容 |
+|---|---|
+| 设计体系 | 腾讯设计 Ardot · Editorial Paper（纸白 `#FBFAF7` / 墨黑 `#1A1A1A` / 印红 `#C0392B` / 细线 `#E8E5DE`、`#D6D2C8`） |
+| 字体角色 | 标题衬线（DM Serif Display / Source Serif 4 → Georgia 回退）、正文无衬线（Inter Tight → 系统字体回退）、技术标记等宽（JetBrains Mono → 系统等宽回退）；不加载外部字体，保持零依赖 |
+| 构图与层级 | 非对称 Hero（左 7 栏正文 + 右 5 栏作品索引）、12 栏网格、8pt 间距、圆角 0～2px、单一强调色、阴影带纸面色相；标题克制在 56–68px，靠字重与对比建立层级 |
+| 响应式与交互 | 600–899px 保留双列紧凑作品索引；筛选按钮触控热区移动端 ≥40px；提示气泡与右下角皮肤入口避让；保留 4 套皮肤与全部原有功能 |
+
 ## 技术说明
 
 - 前端：纯静态 HTML/CSS/JS，无框架、无构建步骤，无后端服务
-- 设计：手作风 + 极简主义，配色见上表，圆角 0～2px
+- 设计：手作风 + 极简主义，对齐 Ardot Editorial Paper 规范，配色见上表，圆角 0～2px
 - 数据：作品集中在 `assets/js/data.js`，「公开项目」数量由 `works` 数组长度自动带出
 - 封面：`covers` 数组多张兼容旧版单张 `cover`；预览层支持左右切换；图片统一 WebP 以控制体积
 - 作品管理：`tools/works-admin.html` 本地可视化编辑并导出 `data.js`（不联网、无依赖、无鉴权）；编辑内容自动存 localStorage 草稿，支持直接写回本地文件
