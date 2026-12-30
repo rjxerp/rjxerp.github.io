@@ -1,0 +1,61 @@
+# 静态站点部署到 GitHub Pages（标准 Actions 运行器，替代默认 pages-build-deployment 构建通道）
+# 触发条件：推送到 main 分支，或在 Actions 页面手动运行
+name: Deploy static site to Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# 最小权限：读取代码、写入 Pages、签发部署所需的 OIDC 令牌
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只允许一个部署；不取消进行中的部署，避免线上出现半成品
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          # 若 Pages 尚未启用或来源不是 GitHub Actions，尝试自动切换
+          enablement: true
+
+      # 整目录上传，保留原有目录结构（index.html、assets/、tools/ 等）
+      # 排除版本库元数据与工作区文件，避免无关内容进入发布产物
+      - name: Stage publishable files
+        run: |
+          mkdir -p _site
+          rsync -a \
+            --exclude '.git' \
+            --exclude '.github' \
+            --exclude '.gitignore' \
+            --exclude '.workbuddy' \
+            --exclude 'README.md' \
+            ./ _site/
+          find _site -maxdepth 2 -type f | sort | head -20
+          du -sh _site
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
