@@ -264,10 +264,10 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--ink); }
     <h2 id="form-title">编辑作品</h2>
 
     <div class="notice" id="notice">
-      本工具<strong>不连接服务器</strong>：输入的内容会<strong>自动存为本机浏览器草稿</strong>，刷新或关掉页面都不会丢；确认无误后点
-      <strong>写回 data.js</strong>（浏览器支持时可直接覆盖本地文件）或 <strong>导出 data.js</strong> 下载新文件覆盖
-      <code>assets/js/data.js</code> 即真正生效。作品简介<strong>不限字数</strong>，卡片超出 3 行的部分点「详细介绍↗」看全文。图片文件请放进
-      <code>assets/covers/</code> 目录。
+      <strong>操作顺序：</strong>① 左侧选作品或点「＋ 新增」 → ② 右侧填字段、添加封面 → ③ 点「保存修改」通过校验 → ④ 点「写回 data.js」或「导出 data.js」覆盖 <code>assets/js/data.js</code> 后才真正生效。<br>
+      <strong>草稿与生效：</strong>本工具<strong>不连接服务器</strong>，输入会自动存为本机浏览器草稿（刷新或关掉页面不丢），但草稿仅在本机；未覆盖 <code>assets/js/data.js</code> 前，主站看不到改动。写回时若浏览器不支持直接覆盖，会自动改为下载 <code>data.js</code>。<br>
+      <strong>图片：</strong>上传或拖入的图片可点「下载新增的图片文件」取回，放进 <code>assets/covers/</code> 且文件名与路径一致（大小写敏感）；单张上限 300KB（推荐 WebP、≤150KB），最多 8 张，第一张为主封面。<br>
+      <strong>校验与撤销：</strong>分类标签、作品名称、作品简介必填；标签 ≤12 字、名称 ≤40 字、图片说明 ≤40 字；链接需以 http:// 或 https:// 开头，或留空。作品简介<strong>不限字数</strong>，卡片超出 3 行的部分点「详细介绍↗」看全文。「删除此作品」「撤销全部修改」均需确认，删除与清空草稿不可恢复。
     </div>
 
     <ul class="err-list" id="err-list" hidden></ul>
