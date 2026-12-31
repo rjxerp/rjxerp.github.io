@@ -778,6 +778,24 @@ main > section.section { counter-increment: sec; }
 }
 .stat span { color: var(--sub); font-size: var(--fs-sm); }
 
+/* 分类标签面板：沿用统计卡外观，所有标签统一显示在一个容器内 */
+.stats .stat-tag-summary { display: block; }
+.stat-tag-summary .tag-summary-title {
+  display: block; margin-bottom: var(--sp-1);
+  font-family: var(--font-mono); font-size: var(--fs-xs);
+  color: var(--sub); letter-spacing: .12em; font-weight: 700;
+}
+.stat-tag-summary .tag-summary-list {
+  margin: 0; color: var(--ink); font-size: var(--fs-sm); line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.stat-tag-summary .tag-summary-item { color: var(--ink); }
+.stat-tag-summary .tag-summary-item + .tag-summary-item::before {
+  content: "|"; color: var(--faint); margin: 0 6px;
+  font-family: var(--font-mono); font-weight: 400;
+}
+.stat-tag-summary .tag-summary-empty { color: var(--faint); }
+
 /* ============================================================
    联系 CTA —— 反白深墨区块
    ============================================================ */

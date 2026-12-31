@@ -665,6 +665,29 @@
     });
     statTags.textContent = String(Object.keys(tagSet).length);
   }
+  /* 分类标签汇总：按 works.tag 动态计数，统一放入一个容器，标签间以 | 分隔 */
+  var tagSummaryList = document.getElementById('tag-summary-list');
+  if (tagSummaryList) {
+    var tagCounts = {};
+    var tagOrder = [];
+    (Array.isArray(data.works) ? data.works : []).forEach(function (w) {
+      var t = w && w.tag ? String(w.tag).trim() : '';
+      if (!t) t = '项目'; /* 与筛选栏口径一致：缺省 tag 归入「项目」 */
+      if (!Object.prototype.hasOwnProperty.call(tagCounts, t)) {
+        tagCounts[t] = 0;
+        tagOrder.push(t);
+      }
+      tagCounts[t] += 1;
+    });
+    tagSummaryList.textContent = '';
+    if (tagOrder.length === 0) {
+      tagSummaryList.appendChild(el('span', 'tag-summary-empty', '暂无作品，暂无分类标签。'));
+    } else {
+      tagOrder.forEach(function (t) {
+        tagSummaryList.appendChild(el('span', 'tag-summary-item', t + '(' + tagCounts[t] + ')'));
+      });
+    }
+  }
 
   var contact = document.getElementById('contact-link');
   if (contact && data.contactEmail) contact.href = 'mailto:' + data.contactEmail;
