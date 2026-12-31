@@ -321,7 +321,18 @@ img { max-width: 100%; display: block; }
   font-family: var(--font-mono); font-size: 13px;
   color: var(--accent); font-weight: 700; letter-spacing: .08em;
 }
-.hero-index-list { list-style: none; margin: 0; padding: 0; }
+/* 列表显示区限高 8 行（每行 40px + 1px 分隔线），超出时仅列表内部垂直滚动 */
+.hero-index-list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
+  max-height: 328px; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent;
+}
+.hero-index-list::-webkit-scrollbar { width: 8px; }
+.hero-index-list::-webkit-scrollbar-thumb {
+  background: var(--border-strong); border-radius: var(--radius); border: 2px solid var(--bg);
+}
 .hero-index-item { border-bottom: 1px solid var(--border); }
 .hero-index-item:last-child { border-bottom: 0; }
 .hero-index-link {
@@ -429,7 +440,11 @@ main > section.section { counter-increment: sec; }
   content: ""; position: absolute; left: 0; bottom: -8px;
   width: 48px; height: 2px; background: var(--accent);
 }
-.section-head p { color: var(--sub); font-size: var(--body-size); margin: var(--sp-2) 0 0; max-width: 640px; }
+/* 章节说明：宽度跟随 .wrap 内容区，随视口自适应，不设固定上限 */
+.section-head p {
+  color: var(--sub); font-size: var(--body-size); margin: var(--sp-2) 0 0;
+  width: 100%; max-width: none; box-sizing: border-box; overflow-wrap: break-word;
+}
 
 /* ============================================================
    作品工具条：搜索 + 分类筛选
@@ -737,7 +752,7 @@ main > section.section { counter-increment: sec; }
   font-family: var(--font-serif);
   color: var(--ink); font-size: var(--fs-md); font-weight: 700; line-height: 1.6;
 }
-.about-text .lead .dot { color: var(--accent); }
+.about-text .dot { color: var(--accent); }
 .about-text h3 {
   font-family: var(--font-serif);
   color: var(--ink); font-size: 18px; margin: var(--sp-3) 0 var(--sp-1); font-weight: 700;
@@ -1036,8 +1051,7 @@ html.is-locked, body.is-locked { overflow: hidden; }
     border-left: 0; border-top: 1px solid var(--border);
     padding-left: 0; padding-top: var(--sp-3);
   }
-  .hero-index-list { columns: 2; column-gap: var(--sp-4); }
-  .hero-index-item { break-inside: avoid; }
+  .hero-index-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--sp-4); }
   /* 工具条：搜索独占一行，筛选标签换行排列 */
   .work-toolbar { gap: var(--sp-2); }
   .work-search { flex: 1 1 100%; }
@@ -1070,7 +1084,7 @@ html.is-locked, body.is-locked { overflow: hidden; }
   .work-search input { padding-right: var(--sp-5); }
   .work-count { flex: 1 1 100%; margin-left: 0; } /* 计数独占一行，避开右下角皮肤入口 */
   .site-footer { padding-bottom: calc(var(--sp-2) + 56px); } /* 为固定皮肤入口留出点击避让区 */
-  .hero-index-list { columns: 1; }
+  .hero-index-list { grid-template-columns: 1fr; }
   .work-filter, .work-reset { min-height: 44px; }
   /* 预览层：移动端留更多边距给关闭按钮 */
   .lightbox { padding: var(--sp-2); }
