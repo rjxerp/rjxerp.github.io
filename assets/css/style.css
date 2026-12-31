@@ -1026,6 +1026,30 @@ html.is-locked, body.is-locked { overflow: hidden; }
    ============================================================ */
 .site-footer { border-top: 1px solid var(--border); padding: var(--sp-4) 0; font-size: var(--fs-sm); color: var(--faint); }
 .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+/* 页脚二维码：缩略 64px（原显示尺寸 128px 的一半），点击放大到原尺寸前景显示 */
+.footer-qr-group { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); }
+.qr-thumb {
+  display: block; padding: 4px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  cursor: zoom-in; line-height: 0;
+  transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.qr-thumb:hover { border-color: var(--accent); transform: translateY(-2px); }
+.qr-thumb img { width: 64px; height: 64px; object-fit: contain; display: block; }
+/* 放大遮罩：整屏点击均可还原，不与页脚或其他模块重叠 */
+.qr-overlay {
+  position: fixed; inset: 0; z-index: 300;
+  display: flex; align-items: center; justify-content: center; padding: var(--sp-4);
+  background: rgba(20, 20, 20, .82); cursor: zoom-out;
+}
+.qr-overlay-card {
+  display: flex; flex-direction: column; align-items: center; gap: var(--sp-1);
+  padding: var(--sp-2); background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md); cursor: zoom-out;
+}
+.qr-overlay-card img { width: 128px; height: 128px; object-fit: contain; display: block; }
+.qr-overlay-label { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--sub); }
 .to-top {
   display: inline-flex; align-items: center; min-height: 44px; gap: var(--sp-1);
   color: var(--sub); transition: color var(--dur) var(--ease), transform var(--dur) var(--ease);
@@ -1098,6 +1122,9 @@ html.is-locked, body.is-locked { overflow: hidden; }
   .stat { display: flex; padding: var(--sp-2); }
   .stat strong { margin-bottom: 0; }
   .contact-inner h2 { font-size: var(--fs-lg); }
+  /* 手机端：页脚二维码独占一行居中，避免与版权、返回顶部挤压 */
+  .footer-inner { justify-content: center; text-align: center; }
+  .footer-qr-group { order: 3; flex-basis: 100%; }
   .card-body { padding: var(--sp-2); }
   .work-search input { padding-right: var(--sp-5); }
   .work-count { flex: 1 1 100%; margin-left: 0; } /* 计数独占一行，避开右下角皮肤入口 */

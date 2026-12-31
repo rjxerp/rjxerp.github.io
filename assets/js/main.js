@@ -829,6 +829,37 @@
 
   onScroll();
 
+  /* ---------- 4b. 页脚二维码：点击放大至原尺寸前景显示，再次点击或点击遮罩还原 ---------- */
+  var qrOverlay = document.getElementById('qr-overlay');
+  var qrOverlayImg = document.getElementById('qr-overlay-img');
+  var qrOverlayLabel = document.getElementById('qr-overlay-label');
+  var qrThumbs = document.querySelectorAll('.qr-thumb');
+  if (qrOverlay && qrOverlayImg && qrThumbs.length) {
+    function closeQrPreview() {
+      if (qrOverlay.hidden) return;
+      qrOverlay.hidden = true;
+      qrOverlayImg.removeAttribute('src');
+      if (qrOverlayLabel) qrOverlayLabel.textContent = '';
+      if (window.aXZModal) window.aXZModal.unlock();
+    }
+    Array.prototype.forEach.call(qrThumbs, function (btn) {
+      btn.addEventListener('click', function () {
+        var src = btn.getAttribute('data-qr');
+        if (!src) return;
+        var label = btn.getAttribute('data-qr-label') || '二维码';
+        qrOverlayImg.src = src;
+        qrOverlayImg.alt = label;
+        if (qrOverlayLabel) qrOverlayLabel.textContent = label;
+        qrOverlay.hidden = false;
+        if (window.aXZModal) window.aXZModal.lock();
+      });
+    });
+    qrOverlay.addEventListener('click', closeQrPreview);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeQrPreview();
+    });
+  }
+
   /* ---------- 5. "详细介绍"按钮：尺寸/字体变化后重算截断状态 ---------- */
   var moreTimer = null;
   function scheduleSync() {

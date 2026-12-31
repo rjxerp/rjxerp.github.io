@@ -137,9 +137,25 @@
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <span>© <span id="year"></span> Ai先知局</span>
+      <div class="footer-qr-group" aria-label="联系二维码">
+        <button class="qr-thumb" type="button" data-qr="assets/A%E2%80%8BiXZJ-ewm200-200.jpg" data-qr-label="Ai 先知局二维码" aria-label="放大查看 Ai 先知局二维码">
+          <img src="assets/A%E2%80%8BiXZJ-ewm200-200.jpg" alt="Ai 先知局二维码" width="64" height="64">
+        </button>
+        <button class="qr-thumb" type="button" data-qr="assets/gxgz-ewm200-200.png" data-qr-label="高效工作二维码" aria-label="放大查看 高效工作二维码">
+          <img src="assets/gxgz-ewm200-200.png" alt="高效工作二维码" width="64" height="64">
+        </button>
+      </div>
       <a class="to-top" href="#top">返回顶部 <span aria-hidden="true">↑</span></a>
     </div>
   </footer>
+
+  <!-- 二维码放大预览：点击缩略图放大至原尺寸前景显示，再次点击或点击遮罩恢复 -->
+  <div class="qr-overlay" id="qr-overlay" role="dialog" aria-modal="true" aria-label="二维码放大预览" hidden>
+    <div class="qr-overlay-card">
+      <img id="qr-overlay-img" src="" alt="">
+      <span class="qr-overlay-label" id="qr-overlay-label"></span>
+    </div>
+  </div>
 
   <!-- 封面放大预览层：单击封面（或键盘 Enter）打开；多张封面可左右切换 -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" hidden>
